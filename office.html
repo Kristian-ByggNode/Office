@@ -1,0 +1,706 @@
+<!doctype html>
+<html lang="nb">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'nonce-NONCE_VALUE'; script-src 'nonce-NONCE_VALUE'">
+<title>ByggNode Office</title>
+<style nonce="NONCE_VALUE">
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+.sleep{--accent:#c7acff}
+.sleep .worker{transform:translate(-6px,8px) rotate(-55deg);transform-origin:56px 26px}
+.sleep .scene:after{content:'Z z z';position:absolute;top:44px;right:24%;font:bold 16px monospace;color:#dfceff}
+.sleeper{display:flex;flex-direction:column;gap:6px;min-width:0}
+.sleeper .seat{flex:1}
+.dismiss{padding:8px;color:#ffbbb7;border-color:#975954}
+.dismiss:disabled{opacity:.6;cursor:not-allowed}
+#renderError{color:#ffad90}
+body{background:#101621;color:#f1f6ff;font:14px 'Segoe UI',sans-serif;margin:auto;max-width:1440px;padding:clamp(14px,4vw,52px)}
+header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header{justify-content:space-between}
+h1{font-size:30px;letter-spacing:-1px;margin:6px 0}
+small{font:600 11px monospace;letter-spacing:2px;color:#79e4c2}
+p,label{color:#b8c6dc}
+input{accent-color:#79e4c2}
+button{background:#1a2333;color:inherit;border:1px solid #314059;border-radius:12px;font:inherit;cursor:pointer}
+nav{margin:24px 0;gap:8px}
+nav button{padding:8px 14px;border-radius:24px}
+button[aria-pressed=true]{color:#13222a;background:#91ebd1}
+button:hover,button:focus-visible{border-color:white;outline:1px solid white}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,255px),1fr));gap:16px}
+details{border-top:1px solid #314059;margin:15px 0}
+summary{padding:16px 0;font-size:18px;font-weight:600;cursor:pointer;overflow-wrap:anywhere}
+summary span{color:#acbed9;font-size:13px;font-weight:400;margin-left:12px}
+select{font:inherit;background:#1a2333;color:inherit;border:1px solid #415574;border-radius:8px;padding:7px;max-width:100%}
+.model,.approval,.servers{display:block;margin-top:8px;overflow-wrap:anywhere;color:#d3def0;font-size:13px}
+.approval.on{color:#ffce78;font-weight:600}
+.usage,#totals{display:block;margin-top:12px;padding:10px;border-radius:8px;background:#101a28;color:#91ebd1;white-space:pre-line;font-variant-numeric:tabular-nums;line-height:1.6}
+#totals{background:#1c3040;font-weight:600;font-size:16px}
+.servers{padding-top:9px;border-top:1px solid #314059;white-space:pre-line;color:#b7c8dc}
+.servers.alert{color:#ffbfae}
+.seat{padding:0;overflow:hidden;display:flex;flex-direction:column;text-align:left;--accent:#bfc9de}
+.busy{--accent:#8bc9ff}.done{--accent:#83e6ba}.help{--accent:#ffce78}.error{--accent:#ff9797}
+.help,.error{border:2px solid var(--accent)}
+.scene{width:100%;background:linear-gradient(#283955 76%,#152033 76%);position:relative;padding-top:25px}
+svg{width:100%;height:108px;display:block}
+.bubble{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--accent);color:#162135;border-radius:9px;padding:4px 10px;white-space:nowrap;font-weight:650;font-size:12px}
+.bubble:after{content:'';position:absolute;left:45%;bottom:-5px;border:6px solid transparent;border-top-color:var(--accent);border-bottom:none}
+.info{padding:14px 16px;width:100%;flex:1}
+strong{display:block;overflow-wrap:anywhere;font-size:16px}
+.project{color:#acbed9;margin-top:7px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+footer{padding:0 16px 14px;color:var(--accent);font-size:12px}
+.busy .head,.help .head,.seat:hover .head{animation:bob .8s steps(2) infinite alternate}
+.help .arm{animation:wave .45s steps(3) infinite alternate;transform-origin:63px 33px}
+.fire,.typing,.boots,.busy .arm{display:none}
+.help .fire,.help .boots,.busy .typing{display:inline}
+.help .worker{transform:translate(13px,3px) scale(.69);animation:jump .56s ease-out infinite alternate}
+.fire{transform-origin:52px 41px;animation:flicker .16s steps(3) infinite alternate}
+.typing .hands{animation:tap .11s steps(2) alternate infinite;transform-origin:71px 37px}
+.typing .key{animation:eject .75s linear infinite;transform-origin:71px 36px}
+.typing .key:nth-of-type(2){animation-delay:-.4s;animation-direction:reverse}
+.typing .puff{animation:smoke 1.3s linear infinite;transform-origin:74px 34px}
+.typing .puff:last-child{animation-delay:-.65s}
+@keyframes jump{to{transform:translate(13px,-6px) scale(.69)}}
+@keyframes flicker{to{transform:scale(1.05,.73)}}
+@keyframes tap{from{transform:rotate(-16deg)}to{transform:rotate(16deg)}}
+@keyframes eject{0%{transform:translate(-6px,0)}50%{transform:translate(13px,-27px) rotate(185deg)}100%{transform:translate(30px,0) rotate(360deg);opacity:0}}
+@keyframes smoke{from{opacity:.65}to{transform:translate(8px,-28px) scale(2.2);opacity:0}}
+@keyframes bob{to{transform:translateY(-2px)}}
+@keyframes wave{to{transform:rotate(-24deg)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#errors{color:#ffce78}
+.switch,.tools,#rooms,#staff{display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.switch button,.tools button,#rooms button,#staff button{padding:8px 12px}
+.switch{margin:12px 0}
+#floor{border:1px solid #344763;border-radius:18px;padding:12px;background:#151e2d}
+#campus:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));gap:14px}
+.suite{padding:12px;background:#151e2d;border:1px solid #344763;border-radius:16px;min-width:0}
+.suite .enter{width:100%;padding:10px;text-align:left;font-size:16px;overflow-wrap:anywhere}
+.suite canvas{display:block;width:100%;height:clamp(245px,33vh,410px);background:radial-gradient(ellipse,#2a4054,#101825);margin:10px 0;border-radius:12px;cursor:pointer}
+.suite .workerLink{padding:6px 9px;margin:2px;border-left:4px solid var(--accent);max-width:100%;overflow-wrap:anywhere}
+#world{width:100%;height:clamp(335px,55vh,740px);display:block;touch-action:none;cursor:grab;background:radial-gradient(ellipse,#2a4054,#101825);border-radius:14px;margin:10px 0}
+#world:active{cursor:grabbing}
+#staff button{max-width:100%;overflow-wrap:anywhere;text-align:left;border-left:4px solid var(--accent)}
+#roomName{font-size:18px;margin:12px 0}
+#inspect{white-space:pre-line;overflow-wrap:anywhere;line-height:1.6;color:#c1d6ed}
+.tools span{font-size:12px;color:#bdcce1}
+</style>
+<header>
+  <div><small>BYGGNODE / OFFICE</small><h1>AI-kontoret</h1></div>
+  <label><input id="alerts" type="checkbox" checked> Varsle i VS Code</label>
+</header>
+<p>Klikk på en medarbeider for å åpne hele VS Code-prosjektet med riktig chat valgt.</p>
+<div class="switch"><button id="flat" aria-pressed="true">2D · Kort</button><button id="space" aria-pressed="false">3D · Kontorer</button>
+<label id="projectPicker">Prosjekt <select id="projects"><option value="">Alle prosjekter</option></select></label></div>
+<div id="rooms"></div>
+<nav aria-label="Filtrer medarbeidere"></nav>
+<div id="totals"></div>
+<p>Samlet forbruk for valgte chatter siden de startet. Siste rapport fra Copilot kan ligge etter. USD viser kredittverdi, ikke faktura.</p>
+<p>Servere viser spor i verktøykall, ikke sikre tilkoblinger. «Lytter» gjelder bare den lokale porten.</p>
+<p id="preview"></p>
+<p id="errors" role="alert"></p>
+<p id="renderError" role="alert"></p>
+<p id="empty" role="status">Henter lokale økter …</p>
+<section id="campus" aria-label="Kontoroversikt" hidden></section>
+<section id="floor" hidden>
+  <h2 id="roomName"></h2>
+  <div class="tools">
+    <button id="left" aria-label="Roter mot venstre">↶</button><button id="right" aria-label="Roter mot høyre">↷</button>
+    <button id="out" aria-label="Zoom ut">−</button><button id="in" aria-label="Zoom inn">+</button>
+    <button id="reset">Nullstill</button><span id="scale"></span>
+    <span>Dra for å rotere · Rull for zoom · Shift + dra for å flytte</span>
+  </div>
+  <canvas id="world" aria-label="Prosjektkontor. Velg medarbeider direkte eller med knappene under."></canvas>
+  <p id="inspect"></p>
+  <div id="staff"></div>
+</section>
+<main></main>
+<template>
+  <button class="seat">
+    <div class="scene">
+      <span class="bubble"></span>
+      <svg viewBox="0 0 112 54" shape-rendering="crispEdges" aria-hidden="true">
+        <path fill="#1b273d" d="M8 5h25v23H8z"/>
+        <path fill="#82a4cc" d="M10 7h21v19H10z"/>
+        <path fill="#536e97" d="M10 21h4v-4h4v3h5v-6h4v4h4v8H10z"/>
+        <path stroke="#283955" stroke-width="2" d="M20 7v19M10 16h21"/>
+        <path fill="#111a30" d="M43 25h26v23H43z"/>
+        <g class="worker">
+        <path class="boots" fill="#222033" d="M46 36h8v5h-8zM57 36h8v5h-8z"/>
+        <path class="shirt" d="M45 31h22v13H45z"/>
+        <g class="head">
+          <path class="skin" d="M47 15h18v7h2v5h-3v3h-5v3h-6v-3h-5v-3h-3v-5h2z"/>
+          <path class="hair" d="M45 23V13h4v-2h14v2h4v10h-4v-5h-8v2h-6v3z"/>
+          <path fill="#231c2a" d="M51 22h2v3h-2zM59 22h2v3h-2zM54 27h4v1h-4z"/>
+        </g>
+        <path class="skin arm" d="M64 32h6v-9h4v13H64z"/>
+        </g>
+        <path fill="#a06a51" d="M14 42h84v4H14zM18 46h4v8h-4zM90 46h4v8h-4z"/>
+        <path fill="#efbb84" d="M14 41h84v2H14z"/>
+        <path fill="#131c2b" d="M39 31h25v10H39z"/>
+        <path fill="var(--accent)" d="M50 35h3v3h-3z"/>
+        <g class="fire">
+          <path fill="#ff5424" d="M38 41l-3-11 6 3 2-11 6 12 5-7 4 6 7-12 2 12 4-3-5 11z"/>
+          <path fill="#ffcb36" d="M40 41l3-10 5 7 5-6 4 6 7-9-1 12z"/>
+        </g>
+        <g class="typing">
+          <path fill="#182234" d="M65 38h15v3H65z"/>
+          <path class="skin hands" d="M63 33h6v5h-6zM73 33h5v5h-5z"/>
+          <rect class="key" x="69" y="34" width="5" height="5" fill="#fff" stroke="#182234"/>
+          <rect class="key" x="69" y="34" width="5" height="5" fill="#91ebd1" stroke="#182234"/>
+          <circle class="puff" cx="74" cy="34" r="4" fill="#ced6e1"/>
+          <circle class="puff" cx="73" cy="34" r="3" fill="#ced6e1"/>
+        </g>
+        <path fill="#71c5a2" d="M84 35v-4h-4v-6h4v4h2v-8h3v9h2v-4h4v5h-5v4z"/>
+        <path fill="#ef936a" d="M82 34h10v7H82z"/>
+        <path fill="#f8dfbb" d="M27 35h7v6h-7zM25 36h2v4h-2z"/>
+      </svg>
+    </div>
+    <div class="info"><strong></strong><span class="project"></span>
+      <span class="model"></span><span class="approval"></span><span class="usage"></span><span class="servers"></span>
+    </div>
+    <footer>Åpne prosjekt og chat ↗</footer>
+  </button>
+</template>
+<script nonce="NONCE_VALUE">
+const find = selector => document.querySelector(selector);
+const api = typeof acquireVsCodeApi === 'function' ? acquireVsCodeApi() : null;
+const labels = {busy:'Jobber …',help:'Trenger hjelp!',done:'Svar klart!',error:'Feil',idle:'Inaktiv',unknown:'Ukjent status',sleep:'Sover · Zzz'};
+const filters = {all:'Alle',help:'Trenger deg',busy:'Jobber',done:'Svar klart',sleep:'Sover'};
+const matches = (row, key) => key === 'all' || key === row.status || (key === 'help' && row.status === 'error');
+let filter = 'all', rows = [], last;
+const collapsed = new Set();
+const projects = find('#projects');
+projects.onchange = render;
+let spatial = false, room = '', priorProject = '', overview='all';
+const campus = find('#campus');
+let previews = [];
+const cameras = new Map();
+const world = find('#world');
+const ctx = world.getContext('2d');
+const defaults = () => ({angle:-.52, tilt:.62, zoom:1, x:0, y:0});
+let camera, occupants = [], hits = [], drag, selectedId;
+const colors = {busy:'#80c9ff',done:'#83e6ba',help:'#ffce78',error:'#ff9797',unknown:'#becbe0',idle:'#becbe0',sleep:'#c7acff'};
+function changeView(next) {
+  if (next === spatial) return;
+  if (next) {
+    priorProject = projects.value;
+    overview='all';
+    filter='all';
+    if(projects.value) { room=projects.value; overview=''; }
+  } else projects.value = priorProject;
+  spatial = next;
+  render();
+  if (spatial) requestAnimationFrame(drawRoom);
+}
+find('#flat').onclick = () => changeView(false);
+find('#space').onclick = () => changeView(true);
+
+const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+let animationFrame, lastFrame = 0;
+function animateRoom(now) {
+  animationFrame = undefined;
+  if (!spatial || reduced.matches) return;
+  if (now-lastFrame >= 40) {
+    lastFrame = now;
+    drawRoom();
+  } else animationFrame = requestAnimationFrame(animateRoom);
+}
+reduced.onchange = () => drawRoom();
+function drawRoom() {
+  if (!spatial) return;
+  try {
+    drawVisibleRooms();
+    find('#renderError').textContent='';
+  } catch (error) {
+    find('#renderError').textContent=`Kunne ikke tegne 3D-rommet: ${error.message}. Velg 2D for å bruke kortene.`;
+    console.error(error);
+  }
+}
+function drawVisibleRooms() {
+  let animated=false;
+  if(overview) {
+    for(const scene of previews) {
+      const bounds=scene.canvas.getBoundingClientRect();
+      if(!bounds.width || !bounds.height) continue;
+      if(scene.hits.length && (bounds.bottom<0 || bounds.top>innerHeight)) continue;
+      scene.hits=paintRoom(scene.canvas,scene.context,scene.members,scene.key,defaults());
+      animated ||= scene.members.some(isAnimated);
+    }
+  } else if(occupants.length && world.clientWidth && world.clientHeight) {
+    hits=paintRoom(world,ctx,occupants,room,camera);
+    find('#scale').textContent=`${Math.round(camera.zoom*100)} %`;
+    animated=occupants.some(isAnimated);
+  }
+  if (!reduced.matches && !animationFrame && animated)
+    animationFrame = requestAnimationFrame(animateRoom);
+}
+const isAnimated = row => row.status==='help' || row.status==='busy';
+function paintRoom(world,ctx,occupants,room,camera) {
+  const time = reduced.matches ? 0 : performance.now()/1000;
+  const jumping = occupants.some(row=>row.status==='help');
+  const w = world.clientWidth, h = world.clientHeight, ratio = Math.min(devicePixelRatio,2);
+  if(world.width!==Math.round(w*ratio)) world.width=Math.round(w*ratio);
+  if(world.height!==Math.round(h*ratio)) world.height=Math.round(h*ratio);
+  ctx.setTransform(ratio,0,0,ratio,0,0);
+  ctx.clearRect(0,0,w,h);
+  const {angle,tilt,zoom} = camera;
+  const c = Math.cos(angle), s = Math.sin(angle), t = Math.sin(tilt), u = Math.cos(tilt);
+  const columns = Math.min(occupants.length, Math.ceil(Math.sqrt(occupants.length * 1.35)));
+  const lines = Math.ceil(occupants.length / columns);
+  const width = columns*4+2, depth = lines*3.8+2;
+  const scale = Math.max(.1,zoom*Math.min((w-30)/(width*Math.abs(c)+depth*Math.abs(s)),
+    (h-60)/((width*Math.abs(s)+depth*Math.abs(c))*t+(jumping?5.5:3)*u)));
+  function project(x,y,z) {
+    return [w/2+camera.x+scale*(c*x-s*z),h/2+camera.y+scale*((s*x+c*z)*t-(y-(jumping?2.5:1.25))*u)];
+  }
+  function polygon(points,color) {
+    ctx.beginPath();
+    points.forEach(p => ctx.lineTo(...project(...p)));
+    ctx.closePath();
+    ctx.fillStyle = color;
+    ctx.fill();
+  }
+  const boxes = [];
+  function box(x,y,z,a,b,d,color) {
+    const l=x-a/2,r=x+a/2,f=z+d/2,k=z-d/2,top=y+b;
+    const sideX=s>0?r:l,sideZ=c>0?f:k;
+    boxes.push({distance:(s*x+c*z)*u+(y+b/2)*t,paint() {
+      for (const [points,shade] of [
+        [[[sideX,y,k],[sideX,y,f],[sideX,top,f],[sideX,top,k]],'#09142b66'],
+        [[[l,y,sideZ],[r,y,sideZ],[r,top,sideZ],[l,top,sideZ]],'#09142b32'],
+        [[[l,top,k],[r,top,k],[r,top,f],[l,top,f]],null]
+      ]) {
+        polygon(points,color);
+        if (shade) polygon(points,shade);
+      }
+    }});
+  }
+  function paint() {
+    boxes.sort((a,b)=>a.distance-b.distance).forEach(b=>b.paint());
+    boxes.length=0;
+  }
+  const hue = [...room].reduce((n,ch)=>(n*31+ch.charCodeAt(0))%360,0);
+  const theme = `hsl(${hue} 55% 62%)`;
+  box(0,-.45,0,width,.45,depth,'#4c6278');
+  paint();
+  for (let i=0;i<width;i++) {
+    const x=i-width/2;
+    polygon([[x,0,-depth/2],[x+.987,0,-depth/2],[x+.987,0,depth/2],[x,0,depth/2]],i%2?'#dfbd99':'#e9c9a9');
+  }
+  // Cut away the two walls facing the camera.
+  const back = -Math.sign(c||1)*(depth/2-.08), side = -Math.sign(s||1)*(width/2-.08);
+  box(0,0,back,width,2.4,.16,theme);
+  box(side,0,0,.16,2.4,depth,'#acbecd');
+  paint();
+  for(let i=0;i<columns;i++) {
+    const x=(i-(columns-1)/2)*4;
+    for(const dx of [-.68,.68]) box(x+dx,.85,back*.94,1.25,1.26,.08,'#bcedff');
+  }
+  for(const z of [-1,1]) {
+    const x=side-Math.sign(side)*.65, p=z*(depth/2-.8);
+    box(x,0,p,.62,.7,.62,'#fbf2de');
+    box(x,.68,p,.8,.65,.8,'#35997f');
+    box(x,1.3,p,.5,.42,.5,'#72c699');
+  }
+  paint();
+  const hits=[];
+  occupants.forEach((row,i)=>{
+    const x=(i%columns-(Math.min(columns,occupants.length-Math.floor(i/columns)*columns)-1)/2)*4;
+    const z=(Math.floor(i/columns)-(lines-1)/2)*3.8;
+    const accent=colors[row.status];
+    const part=(dx,y,dz,a,b,d,color)=>box(x+dx,y,z+dz,a,b,d,color);
+    polygon([[x-1.68,0,z-1.47],[x+1.68,0,z-1.47],[x+1.68,0,z+1.47],[x-1.68,0,z+1.47]],theme);
+    part(0,.05,-.68,.86,.64,.86,'#34465b');
+    if(row.status==='sleep') {
+      part(-.47,1.14,-.04,1.22,.51,.66,'#8368bd');
+      part(.49,1.14,-.03,.78,.72,.73,'#ffbe8b');
+      part(.81,1.14,-.03,.24,.77,.77,'#433043');
+      part(.46,1.53,.35,.22,.045,.04,'#201e2d');
+      for(const sign of [-1,1]) part(1.12*sign,.05,.53,.16,.93,1.05,'#34445b');
+      part(0,.94,.53,2.85,.16,1.24,'#faf4db');
+      part(-.76,1.1,.92,1.1,.78,.12,'#22334b');
+      hits.push({row,point:project(x+.49,1.6,z),depth:s*x+c*z,accent});
+      return;
+    }
+    const help=row.status==='help', busy=row.status==='busy', phase=time+i*.37;
+    const lift=help ? 1.75+.95*Math.abs(Math.sin(phase*4.6)) : 0;
+    const seat=help ? .7 : -.68;
+    part(0,lift+.66,seat,.92,.81,.65,`hsl(${parseInt(row.id.slice(0,2),16)*3} 62% 61%)`);
+    part(0,lift+1.46,seat,.84,.78,.78,'#ffbe8b');
+    part(0,lift+2.05,seat-.03,.92,.3,.85,'#433043');
+    for(const sign of [-1,1]) {
+      part(.18*sign,lift+1.8,seat+.405,.09,.12,.05,'#201e2d');
+      part(1.12*sign,.05,.53,.16,.93,1.05,'#34445b');
+      if(help) {
+        part(.24*sign,lift+.41,seat,.34,.26,.48,'#202739');
+        part(.58*sign,lift+1.23,seat,.22,.57,.25,'#ffbe8b');
+      } else {
+        const tap=busy ? .12*(1+sign*Math.sin(phase*38)) : 0;
+        part(.44*sign,1.19+tap,-.19,.22,.21,.72,'#ffbe8b');
+      }
+    }
+    part(0,.94,.53,2.85,.16,1.24,'#faf4db');
+    part(0,1.1,.7,.14,.32,.14,'#263548');
+    part(0,1.38,.7,1.35,.78,.14,'#22334b');
+    part(0,1.46,.61,1.18,.6,.03,accent);
+    part(1,1.1,.57,.26,.32,.26,accent);
+    part(0,1.1,.15,1.32,.09,.4,'#364560');
+    hits.push({row,point:project(x,lift+1.85,z+seat),depth:s*x+c*z,accent,
+      effect:project(x,help?1.4:1.19,z+(help?.7:.15)),phase});
+  });
+  paint();
+  for(const hit of hits) {
+    if(!isAnimated(hit.row)) continue;
+    const {row,effect:[x,y],phase}=hit;
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.scale(scale,scale);
+    if(row.status==='help') {
+      for(let j=-4;j<=4;j++) {
+        const height=.8+.42*Math.sin(phase*17+j*9)+.45*Math.abs(j)/4;
+        const dx=j*.17;
+        for(const [color,k] of [['#ff4b16',1],['#ffbf28',.69],['#fff8ac',.35]]) {
+          ctx.fillStyle=color;
+          ctx.beginPath();
+          ctx.moveTo(dx-.25*k,0);
+          ctx.quadraticCurveTo(dx-.3*k,-height*k*.4,dx+.12*Math.sin(j+phase*12),-height*k);
+          ctx.quadraticCurveTo(dx+.32*k,-height*k*.35,dx+.22*k,0);
+          ctx.fill();
+        }
+      }
+    } else {
+      for(let j=0;j<6;j++) {
+        const p=(phase*.78+j/6)%1;
+        ctx.fillStyle=`rgba(205,220,235,${.44*(1-p)})`;
+        ctx.beginPath();
+        ctx.arc(.42+.42*p+.14*Math.sin(j+p*6),-2.2*p,.1+.32*p,0,Math.PI*2);
+        ctx.fill();
+      }
+      for(let j=0;j<5;j++) {
+        const p=(phase*1.35+j/5)%1;
+        ctx.save();
+        ctx.translate((j%2?1:-1)*(.22+1.55*p),-4*p*(1-p)*(1.1+j*.23));
+        ctx.rotate(p*10+j);
+        ctx.fillStyle='#24324b';ctx.fillRect(-.11,-.11,.22,.25);
+        ctx.fillStyle='#e1f3ff';ctx.fillRect(-.09,-.09,.18,.18);
+        ctx.fillStyle='#24324b';ctx.fillRect(-.05,-.035,.1,.035);
+        ctx.restore();
+      }
+    }
+    ctx.restore();
+  }
+  ctx.textAlign='center';
+  ctx.font='600 12px Segoe UI, sans-serif';
+  const size=Math.min(142,Math.max(54,scale*3.4));
+  for(const hit of hits.sort((a,b)=>a.depth-b.depth)) {
+    const [x,y]=hit.point;
+    const top=Math.max(2,hit.row.status==='help' ? hit.effect[1]-scale*3.74-24 : y-scale*.58-24);
+    hit.bounds=[x-size/2,top,size,23];
+    ctx.fillStyle=hit.accent;
+    ctx.beginPath();ctx.roundRect(...hit.bounds,6);ctx.fill();
+    ctx.fillStyle='#101621';
+    let title=((hit.row.status==='sleep'?'Zzz · ':'')+hit.row.title).slice(0,32);
+    const fullLength=hit.row.title.length+(hit.row.status==='sleep'?6:0);
+    while(title.length && ctx.measureText(title+'…').width>size-10) title=title.slice(0,-1);
+    ctx.fillText(title+(title.length<fullLength?'…':''),x,top+16);
+  }
+  return hits;
+}
+function inspect(row) {
+  selectedId=row.id;
+  find('#inspect').textContent=`${row.title} · ${labels[row.status]} · ${row.model} · Allow All: ${row.allow}\n${consumption([row])}\n${row.servers.join(' · ') || 'Ingen serverspor i loggutdraget'}`;
+}
+function openChat(row) {
+  if(api) return api.postMessage({type:'open',id:row.id});
+  const query = new URLSearchParams({project:row.project,title:row.title});
+  find('#preview').textContent=`Åpne «${row.title}» i ${row.project}: Bekreft i VS Code. Hvis ingenting skjer, installer ByggNode Office 0.7.0 eller nyere og bruk «ByggNode: Åpne AI-kontoret».`;
+  location.href=`vscode://byggnode.byggnode-office/open?${query}`;
+}
+function withDismiss(row,control) {
+  if(row.status!=='sleep') return control;
+  const wrapper=document.createElement('div');
+  wrapper.className='sleeper';
+  const button=document.createElement('button');
+  button.className='dismiss';
+  button.textContent='Spark · Slett chat';
+  button.setAttribute('aria-label',`Spark · Slett chat «${row.title}»`);
+  button.disabled=!api || !row.linked;
+  button.title=button.disabled ? 'Krever en tilkoblet VS Code-chat' : `Sist aktiv: ${new Date(row.time).toLocaleString('nb-NO')}`;
+  button.onclick=()=>api.postMessage({type:'dismiss',id:row.id});
+  wrapper.append(control,button);
+  return wrapper;
+}
+function hitAt(e,world=find('#world'),targets=hits) {
+  const rect=world.getBoundingClientRect(), x=e.clientX-rect.left,y=e.clientY-rect.top;
+  return targets.slice().reverse().find(hit=>{
+    const [l,top,w,h]=hit.bounds;
+    return (x>=l && x<=l+w && y>=top && y<=top+h) ||
+      Math.hypot(x-hit.point[0],y-hit.point[1])<Math.max(11,w*.24);
+  })?.row;
+}
+function zoomBy(factor) {
+  camera.zoom=Math.max(.55,Math.min(4,camera.zoom*factor));
+  drawRoom();
+}
+world.onwheel=e=>{e.preventDefault();zoomBy(Math.exp(-e.deltaY*.0015));};
+world.onpointerdown=e=>{
+  world.setPointerCapture(e.pointerId);
+  drag={x:e.clientX,y:e.clientY,start:{...camera},pan:e.shiftKey,moved:false};
+};
+world.onpointermove=e=>{
+  if(!drag) {
+    const row=hitAt(e);
+    world.style.cursor=row?'pointer':'grab';
+    if(row && row.id!==selectedId) inspect(row);
+    return;
+  }
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(Math.hypot(dx,dy)<4 && !drag.moved) return;
+  drag.moved=true;
+  if(drag.pan) {
+    camera.x=drag.start.x+dx;camera.y=drag.start.y+dy;
+  } else {
+    camera.angle=drag.start.angle+dx*.009;
+    camera.tilt=Math.max(.35,Math.min(1.3,drag.start.tilt+dy*.006));
+  }
+  drawRoom();
+};
+world.onpointerup=e=>{
+  const row=drag && !drag.moved && hitAt(e);
+  drag=null;
+  if(row) {inspect(row);openChat(row);}
+};
+world.onlostpointercapture=()=>{drag=null;};
+find('#left').onclick=()=>{camera.angle-=Math.PI/6;drawRoom();};
+find('#right').onclick=()=>{camera.angle+=Math.PI/6;drawRoom();};
+find('#out').onclick=()=>zoomBy(.8);
+find('#in').onclick=()=>zoomBy(1.25);
+find('#reset').onclick=()=>{Object.assign(camera,defaults());drawRoom();};
+new ResizeObserver(drawRoom).observe(world);
+new ResizeObserver(drawRoom).observe(campus);
+window.addEventListener('resize',drawRoom);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden) requestAnimationFrame(drawRoom);});
+window.addEventListener('scroll',()=>{if(spatial && overview) drawRoom();},{passive:true});
+
+function enterRoom(key) {
+  overview='';
+  room=key;
+  filter='all';
+  render();
+  find('#floor').scrollIntoView({block:'nearest'});
+}
+function roomLabel(members) {
+  const busy=members.filter(r=>r.status==='busy').length;
+  const waiting=members.filter(r=>matches(r,'help')).length;
+  return [members[0].project,busy && `${busy} jobber`,waiting && `${waiting} trenger deg`].filter(Boolean).join(' · ');
+}
+function renderCampus(list) {
+  const byRoom=new Map();
+  for(const row of list) {
+    if(!byRoom.has(row.group)) byRoom.set(row.group,[]);
+    byRoom.get(row.group).push(row);
+  }
+  for(const [key,members] of byRoom) {
+    const suite=document.createElement('article');
+    suite.className='suite';
+    const enter=document.createElement('button');
+    enter.className='enter';
+    enter.textContent=roomLabel(members)+' ↗';
+    enter.onclick=()=>enterRoom(key);
+    const canvas=document.createElement('canvas');
+    const scene={canvas,context:canvas.getContext('2d'),key,hits:[],
+      members:members.slice().sort((a,b)=>a.id.localeCompare(b.id))};
+    previews.push(scene);
+    canvas.onclick=e=>{
+      const row=hitAt(e,canvas,scene.hits);
+      if(row) openChat(row);
+      else enterRoom(key);
+    };
+    canvas.onmousemove=e=>{
+      const row=hitAt(e,canvas,scene.hits);
+      canvas.title=row ? `${row.title} · ${labels[row.status]}` : 'Gå inn på kontoret';
+    };
+    suite.append(enter,canvas);
+    for(const row of members) {
+      const button=document.createElement('button');
+      button.className=`workerLink ${row.status}`;
+      button.textContent=`${row.title} · ${labels[row.status]}`;
+      button.onclick=()=>openChat(row);
+      suite.append(withDismiss(row,button));
+    }
+    campus.append(suite);
+  }
+  drawRoom();
+}
+
+function renderFloor(list) {
+  if(!cameras.has(room)) cameras.set(room,defaults());
+  camera=cameras.get(room);
+  occupants=list.slice().sort((a,b)=>a.id.localeCompare(b.id));
+  find('#roomName').textContent=`${list[0].project} · ${list.length} på kontoret`;
+  find('#staff').replaceChildren(...list.map(row=>{
+    const button=document.createElement('button');
+    button.className=row.status;
+    button.textContent=`${row.title} · ${labels[row.status]}`;
+    button.onfocus=button.onmouseenter=()=>inspect(row);
+    button.onclick=()=>{inspect(row);openChat(row);};
+    return withDismiss(row,button);
+  }));
+  inspect(list.find(r=>r.id===selectedId)||list[0]);
+  drawRoom();
+}
+for (const [key, label] of Object.entries(filters)) {
+  const button = document.createElement('button');
+  button.dataset.key = key;
+  button.onclick = () => { filter = key; render(); };
+  find('nav').append(button);
+}
+const number = n => n.toLocaleString('nb-NO',{maximumFractionDigits:2});
+function consumption(items) {
+  const reports = items.map(r => r.usage).filter(Boolean);
+  const tokens = reports.filter(u => Number.isFinite(u.input) && Number.isFinite(u.output));
+  const priced = reports.filter(u => Number.isFinite(u.credits));
+  const coverage = n => n < items.length ? ` (${n}/${items.length} chatter)` : '';
+  const count = tokens.reduce((sum,u) => sum + u.input + u.output,0);
+  const credits = priced.reduce((sum,u) => sum + u.credits,0);
+  const usd = (credits / 100).toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const volume = tokens.length ? `${number(count)} tokens${coverage(tokens.length)}` : 'Tokenbruk ukjent';
+  const cost = priced.length ? `${number(credits)} AI-kreditter ≈ ${usd} USD${coverage(priced.length)}` : 'Kredittverdi ukjent';
+  return `${volume} · ${cost}`;
+}
+function render() {
+  const selected = projects.value;
+  const groups = new Map(rows.map(r => [r.group, r]));
+  projects.replaceChildren(new Option('Alle prosjekter',''));
+  for (const [key,row] of groups) {
+    projects.add(new Option([row.project,row.repository].filter(Boolean).join(' · '),key));
+  }
+  if (groups.has(selected)) projects.value = selected;
+  find('#flat').setAttribute('aria-pressed',!spatial);
+  find('#space').setAttribute('aria-pressed',spatial);
+  find('#projectPicker').hidden=spatial;
+  find('main').hidden=spatial;
+  if(!spatial) find('#renderError').textContent='';
+  find('#rooms').replaceChildren();
+  previews=[];
+  campus.replaceChildren();
+  campus.hidden=!spatial || !overview;
+  if(spatial) {
+    if(!groups.has(room)) room=rows[0]?.group || '';
+    for(const [key,label] of [['active','Aktive kontorer'],['all','Alle kontorer']]) {
+      const button=document.createElement('button');
+      button.textContent=label;
+      button.setAttribute('aria-pressed',overview===key);
+      button.onclick=()=>{overview=key;filter='all';render();};
+      find('#rooms').append(button);
+    }
+    for(const [key,row] of groups) {
+      const button=document.createElement('button');
+      button.textContent=roomLabel(rows.filter(r=>r.group===key));
+      button.title=row.repository || row.project;
+      button.setAttribute('aria-pressed',!overview && key===room);
+      button.onclick=()=>enterRoom(key);
+      find('#rooms').append(button);
+    }
+  }
+  const active=spatial ? (overview ? '' : room) : projects.value;
+  const activeOnly=spatial && overview==='active';
+  if(activeOnly && filter==='done') filter='all';
+  const scoped = rows.filter(r => activeOnly ? r.status==='busy' || matches(r,'help') : !active || r.group===active);
+  for (const button of find('nav').children) {
+    const key = button.dataset.key;
+    button.hidden=activeOnly && ['done','sleep'].includes(key);
+    button.textContent = `${filters[key]}  ${scoped.filter(r => matches(r,key)).length}`;
+    button.setAttribute('aria-pressed', key === filter);
+  }
+  const list = scoped.filter(r => matches(r, filter));
+  find('#totals').textContent = list.length ? `I visningen: ${consumption(list)}` : 'Ingen chatter i utvalget';
+  find('#empty').textContent = list.length ? '' : rows.length ? 'Ingen økter i dette filteret.' : 'Ingen lokale Copilot-økter funnet.';
+  if(activeOnly && !scoped.length && rows.length)
+    find('#empty').textContent='Ingen jobber eller trenger hjelp nå. Velg Alle kontorer for å se alle prosjekter.';
+  find('#floor').hidden=!spatial || !!overview || !list.length;
+  if(spatial) {
+    if(overview) renderCampus(list);
+    else if(list.length) renderFloor(list);
+    return;
+  }
+  const focus = document.activeElement.dataset.id;
+  const sections = new Map();
+  const cards = list.map(row => {
+    if (!sections.has(row.group)) {
+      const section = document.createElement('details');
+      const heading = document.createElement('summary');
+      heading.textContent = row.project;
+      const count = document.createElement('span');
+      const members = list.filter(r => r.group === row.group);
+      const waiting = members.filter(r => matches(r,'help')).length;
+      count.textContent = [row.repository, `${members.length} ${members.length === 1 ? 'chat' : 'chatter'}`,
+        waiting ? `${waiting} trenger deg` : ''].filter(Boolean).join(' · ');
+      count.textContent += ` · ${consumption(members)}`;
+      heading.append(count);
+      const grid = document.createElement('div');
+      grid.className = 'grid';
+      section.append(heading,grid);
+      section.open = !collapsed.has(row.group) || filter === 'help';
+      section.ontoggle = () => {
+        if (section.isConnected && filter !== 'help')
+          section.open ? collapsed.delete(row.group) : collapsed.add(row.group);
+      };
+      sections.set(row.group,section);
+    }
+    const card = find('template').content.firstElementChild.cloneNode(true);
+    card.classList.add(row.status);
+    card.dataset.id = row.id;
+    card.querySelector('strong').textContent = row.title;
+    card.querySelector('.bubble').textContent = labels[row.status];
+    card.querySelector('.project').textContent = `${row.project || 'Uten mappe'} · ${row.id.slice(0, 6)}`;
+    card.querySelector('.model').textContent = `Modell: ${row.model}`;
+    const approval = card.querySelector('.approval');
+    approval.textContent = `Allow All: ${row.allow}`;
+    approval.classList.toggle('on',row.allow.startsWith('På'));
+    const usage = card.querySelector('.usage');
+    const u = row.usage;
+    usage.textContent = u ? consumption([row]) : 'Ingen forbruksrapport';
+    if (Number.isFinite(u?.input) && Number.isFinite(u?.output))
+      usage.textContent += `\nInn: ${number(u.input)} · Ut: ${number(u.output)}`;
+    if (u?.timestamp) usage.textContent += `\nRapport: ${new Date(u.timestamp).toLocaleString('nb-NO')}`;
+    const servers = card.querySelector('.servers');
+    servers.textContent = row.servers.length ? row.servers.join('\n') : 'Ingen serverspor i loggutdraget';
+    servers.classList.toggle('alert',row.servers.some(s => s.endsWith('lytter ikke')));
+    card.title = row.title + (row.time ? `\nSist aktiv: ${new Date(row.time).toLocaleString('nb-NO')}` : '');
+    const color = (i, palette) => palette[parseInt(row.id[i],16) % palette.length];
+    card.querySelector('.hair').setAttribute('fill', color(0,['#382738','#c47a42','#ead28c','#352421']));
+    card.querySelector('.shirt').setAttribute('fill', color(1,['#f08c77','#b097e1','#6fcab2','#669de2']));
+    for (const part of card.querySelectorAll('.skin')) part.setAttribute('fill',color(2,['#ffcb99','#e2a171','#b57652','#ffdabd']));
+    card.onclick = () => openChat(row);
+    sections.get(row.group).querySelector('.grid').append(withDismiss(row,card));
+    return card;
+  });
+  find('main').replaceChildren(...sections.values());
+  cards.find(card => card.dataset.id === focus)?.focus({preventScroll:true});
+}
+find('#alerts').onchange = event => api.postMessage({type:'notify',enabled:event.target.checked});
+window.addEventListener('message', ({data}) => {
+  if (!Array.isArray(data?.rows)) return;
+  find('#errors').textContent = data.errors.join(' · ');
+  const key = JSON.stringify(data.rows);
+  if (key !== last) { rows = data.rows; last = key; render(); }
+});
+if (api) api.postMessage({type:'ready'});
+else {
+  find('#alerts').disabled = true;
+  find('#alerts').checked = false;
+  find('#preview').textContent = 'Eksempeldata · Klikk ber VS Code åpne en ekte chat med samme prosjekt og navn. Krever ByggNode Office 0.7.0 eller nyere.';
+  rows = [
+    ['ByggNodeV2','Langfuse','help','Av · Assistert',['MCP · github-mcp-server']],
+    ['ByggNodeV2','PDF jobben tar lang tid','busy','På',['localhost:3000 · lytter']],
+    ['rev2xml','XML-konvertering','done','Ukjent',[]],
+    ['rev2xml','Gammel jobb','sleep','Ukjent',[]],
+    ['Office','Nedlasting av extension for kontroll','busy','På',[]]
+  ].map(([project,title,status,allow,servers],i) => ({project,group:project,title,status,allow,servers,
+    usage:i===2 ? undefined : {input:100000*(i+1),output:2500,credits:20*(i+1)},
+    id:`a${i}3bb4`,model:i%2 ? 'gpt-6.1-sol' : 'gpt-6.3-astra'}));
+  render();
+}
+</script>
+</html>

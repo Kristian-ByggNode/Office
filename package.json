@@ -1,0 +1,20 @@
+{
+  "name": "byggnode-office",
+  "displayName": "ByggNode Office",
+  "publisher": "byggnode",
+  "description": "Et lokalt, animert kontor for Copilot i VS Code.",
+  "version": "0.8.0",
+  "activationEvents": ["onUri"],
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": { "vscode": "^1.143.0" },
+  "extensionKind": ["ui"],
+  "main": "./extension.js",
+  "contributes": {
+    "commands": [{ "command": "byggnode.office", "title": "ByggNode: Åpne AI-kontoret" }]
+  },
+  "scripts": {
+    "test": "node --test office.test.js",
+    "package": "npx --yes @vscode/vsce@3.6.2 package --no-dependencies --allow-missing-repository --skip-license"
+  }
+}
