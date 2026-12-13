@@ -1,4 +1,5 @@
 const path = require('node:path');
+const fs = require('node:fs/promises');
 const { fileURLToPath } = require('node:url');
 
 function query(file, sql) {
@@ -53,9 +54,79 @@ function catalog(code, errors) {
     } catch (error) {
       errors.push(`${id.slice(0,6)}: Kan ikke lese chatvalg (${error.code || error.name})`);
     }
+    try {
+      const [turn]=query(path.join(code,'agentSessionData',id,'session.db'),`
+        SELECT usage FROM turn_usage ORDER BY rowid DESC LIMIT 1`);
+      if(turn) {
+        const meta=JSON.parse(turn.usage)?._meta;
+        const usage=meta?.copilotUsage;
+        if(usage?.sessionAiCreditsStatus==='complete' && Number.isSafeInteger(usage.sessionTotalNanoAiu) &&
+            usage.sessionTotalNanoAiu>=0) item.credits=usage.sessionTotalNanoAiu/1e9;
+        if(item.model==='auto' && typeof meta?.autoModeResolved?.chosenModel==='string')
+          item.model=`Copilot Fusion · ${meta.autoModeResolved.chosenModel}`;
+      }
+    } catch (error) {
+      if(!error.message.includes('no such table: turn_usage'))
+        errors.push(`${id.slice(0,6)}: Kan ikke lese forbruk (${error.code || error.name})`);
+    }
   }
   if (records.length && !chats.size) throw new Error('Ukjent format på chat-ID');
   return chats;
 }
 
-module.exports = { catalog, approval };
+async function localChats(code, errors, cache = new Map()) {
+  const root = path.join(code, 'User', 'workspaceStorage');
+  const chats = new Map();
+  const folders = await fs.readdir(root).catch(error => {
+    if (error.code !== 'ENOENT') errors.push(`Lokale chatter: ${error.code}`);
+    return [];
+  });
+  for (const folder of folders) {
+    if (!/^[a-f0-9]{32}$/i.test(folder)) continue;
+    const base = path.join(root, folder);
+    const db = path.join(base, 'state.vscdb');
+    const workspace = path.join(base, 'workspace.json');
+    try {
+      const files = await fs.readdir(path.join(base, 'chatSessions'));
+      const wal = await fs.stat(db + '-wal').catch(error => {
+        if (error.code !== 'ENOENT') throw error;
+      });
+      const stamp = `${(await fs.stat(db)).mtimeMs}:${wal?.mtimeMs}:${(await fs.stat(workspace)).mtimeMs}`;
+      let data = cache.get(folder);
+      if (data?.stamp !== stamp) {
+        const uri = JSON.parse(await fs.readFile(workspace, 'utf8')).folder;
+        if (!uri?.startsWith('file:')) continue;
+        const [record] = query(db, `SELECT CAST(value AS TEXT) AS value FROM ItemTable
+          WHERE key = 'chat.ChatSessionStore.index'`);
+        const entries = record ? Object.values(JSON.parse(record.value).entries) : [];
+        data = { stamp, directory:fileURLToPath(uri), entries:entries.map(
+          ({sessionId, title, lastMessageDate, timing, lastResponseState, isExternal, isEmpty, isArchived}) =>
+            ({sessionId, title, lastMessageDate, timing, lastResponseState, isExternal, isEmpty, isArchived})) };
+        cache.set(folder, data);
+      }
+      for (const entry of data.entries) {
+        const { sessionId:id, timing, lastResponseState:state } = entry;
+        if (entry.isExternal || entry.isEmpty || entry.isArchived || !/^[\da-f-]{36}$/i.test(id)) continue;
+        const file = files.find(name => name === `${id}.jsonl` || name === `${id}.json`);
+        if (!file) continue;
+        let time = Math.max(entry.lastMessageDate || 0, timing?.lastRequestEnded || 0);
+        let status = ['busy','done','idle','error','help'][state] || 'unknown';
+        // VS Code persists unfinished local responses as interrupted until the final update.
+        if (state === 2 && timing?.lastRequestStarted && timing.lastRequestStarted === timing.lastRequestEnded) {
+          time = Math.max(time, (await fs.stat(path.join(base,'chatSessions',file))).mtimeMs);
+          status = 'busy';
+        }
+        if (['busy','help'].includes(status) && Date.now()-time > 1800000) status = 'unknown';
+        chats.set(`local:${folder}:${id}`, {
+          id:`local:${folder}:${id}`, localId:id, directory:data.directory, title:entry.title, time, status,
+          file:path.join(base,'chatSessions',file)
+        });
+      }
+    } catch (error) {
+      if (error.code !== 'ENOENT') errors.push(`Lokal chatindeks ${folder.slice(0,6)}: ${error.code || error.name}`);
+    }
+  }
+  return chats;
+}
+
+module.exports = { catalog, approval, localChats };

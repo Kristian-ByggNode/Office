@@ -1,5 +1,45 @@
 const path = require('node:path');
-const { stat } = require('node:fs/promises');
+const { watch } = require('node:fs');
+const { mkdir, readFile, rename, rm, stat, writeFile } = require('node:fs/promises');
+const { createHash, randomUUID } = require('node:crypto');
+
+async function startWindowFocus(vscode, context) {
+  const dir = context.globalStorageUri.fsPath;
+  await mkdir(dir, { recursive:true });
+  const name = 'office-focus.json';
+  const file = path.join(dir,name);
+  const started = Date.now();
+  let last, disposed=false;
+  async function receive() {
+    const request = JSON.parse(await readFile(file,'utf8'));
+    const folders = vscode.workspace.workspaceFolders;
+    const workspace = vscode.workspace.workspaceFile;
+    if (disposed || request.id===last || !Number.isFinite(request.time) ||
+        request.time<started || Math.abs(Date.now()-request.time)>2000 ||
+        (workspace ? workspace.scheme!=='file' || !request.workspaceFile ||
+          path.relative(workspace.fsPath,request.workspaceFile)!=='' : !!request.workspaceFile) ||
+        folders?.length!==1 || folders[0].uri.scheme!=='file' ||
+        path.relative(folders[0].uri.fsPath,request.directory)!=='') return;
+    last=request.id;
+    await vscode.commands.executeCommand('workbench.action.switchToMainWindow');
+  }
+  const watcher=watch(dir,(_event,filename)=>{
+    if(filename!==name) return;
+    receive().catch(error=>console.error('ByggNode Office: vindusfokus',error));
+  });
+  watcher.on('error',error=>console.error('ByggNode Office: vindusovervåking',error));
+  context.subscriptions.push({dispose(){disposed=true;watcher.close();}});
+  return async (directory,workspaceFile)=>{
+    const id=randomUUID();
+    const temp=path.join(dir,`${id}.tmp`);
+    try {
+      await writeFile(temp,JSON.stringify({id,directory,workspaceFile,time:Date.now()}));
+      await rename(temp,file);
+    } finally {
+      await rm(temp,{force:true});
+    }
+  };
+}
 
 function selectChat(chats, target) {
   const matches = [...chats.values()].filter(chat => {
@@ -15,14 +55,39 @@ function selectChat(chats, target) {
   return chat;
 }
 
-async function openProject(vscode, chat) {
+async function agentWorkspace(storage,chat) {
+  const dir=path.join(storage,'agent-windows');
+  await mkdir(dir,{recursive:true});
+  // VS Code keys window layout and editor history by workspace URI, not chat title.
+  const key=createHash('sha256').update(JSON.stringify([path.resolve(chat.directory).toLowerCase(),chat.id])).digest('hex');
+  const file=path.join(dir,`${key}.code-workspace`);
+  const title=`${chat.title || chat.id} · ${path.basename(chat.directory)}`.replaceAll('${','$ {');
+  const contents=JSON.stringify({
+    folders:[{path:chat.directory}],
+    settings:{'window.title':`${title} · \${dirty}\${activeEditorShort}\${separator}\${appName}`}
+  },null,2);
+  try {
+    await writeFile(file,contents,{flag:'wx'});
+  } catch(error) {
+    if(error.code!=='EEXIST') throw error;
+  }
+  return file;
+}
+
+async function openProject(vscode, chat, storage) {
   if (!(await stat(chat.directory)).isDirectory()) throw new Error('Prosjektmappen er ikke tilgjengelig.');
+  // Local chat history belongs to the original folder's workspaceStorage.
+  const workspaceFile=chat.localId ? undefined : await agentWorkspace(storage,chat);
+  const target=workspaceFile ? {workspaceUri:vscode.Uri.file(workspaceFile)} : {folderUri:vscode.Uri.file(chat.directory)};
   // Send both resources together so the destination window, not Office, selects the chat.
   await vscode.commands.executeCommand('_files.windowOpen',
-    [{ folderUri: vscode.Uri.file(chat.directory) }],
-    { forceNewWindow: true, chatSessionToOpen: vscode.Uri.from({
+    [target],
+    { forceNewWindow: true, chatSessionToOpen: vscode.Uri.from(chat.localId ? {
+      scheme:'vscode-chat-session', authority:'local', path:`/${Buffer.from(chat.localId).toString('base64url')}`
+    } : {
       scheme: 'agent-host-copilotcli', path: `/${chat.id}`
     }) });
+  return workspaceFile;
 }
 
 async function dismiss(vscode, scan, id) {
@@ -48,4 +113,4 @@ async function dismiss(vscode, scan, id) {
   });
 }
 
-module.exports = { selectChat, openProject, dismiss };
+module.exports = { selectChat, openProject, dismiss, startWindowFocus };

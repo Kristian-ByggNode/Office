@@ -2,8 +2,8 @@ const fs = require('node:fs/promises');
 const path = require('node:path');
 const os = require('node:os');
 const { createHash } = require('node:crypto');
-const { catalog } = require('./catalog');
-const { observe, createMonitor } = require('./servers');
+const { catalog, localChats } = require('./catalog');
+const { observe, observeOutput, createMonitor } = require('./servers');
 
 function usageSnapshot(data, timestamp) {
   const snapshot = data.accountingSnapshot || data;
@@ -29,7 +29,17 @@ function statusOf(text, now = Date.now(), details = { servers: new Set() }) {
   for (const line of text.split('\n')) {
     if (!line.trim()) continue;
     const { type, data = {}, timestamp, agentId } = JSON.parse(line);
-    if (agentId) continue;
+    if (type === 'tool.execution_complete') observeOutput(data, details.servers);
+    if (type === 'tool.execution_start' || type === 'external_tool.requested') observe(data, details.servers);
+    if (agentId) {
+      // A delegated turn can fill the entire tail. Only the parent can finish the chat.
+      if (['assistant.turn_start','assistant.message','tool.execution_start','tool.execution_complete',
+          'subagent.started','subagent.completed'].includes(type)) {
+        if (status==='unknown') status='busy';
+        if (status==='busy') time=Date.parse(timestamp);
+      }
+      continue;
+    }
     // These are cumulative reports, not increments from individual model calls.
     if (type === 'session.usage_checkpoint' || type === 'session.shutdown') {
       const report = usageSnapshot(data, timestamp);
@@ -37,7 +47,6 @@ function statusOf(text, now = Date.now(), details = { servers: new Set() }) {
     }
     if (type === 'session.model_change') details.model = data.newModel;
     if (type === 'assistant.message' && data.model) details.model = data.model;
-    if (type === 'tool.execution_start' || type === 'external_tool.requested') observe(data, details.servers);
     if (type === 'session.permissions_changed' && typeof data.allowAllPermissions === 'boolean')
       details.allow = data.allowAllPermissions ? 'På' : 'Av';
     const at = Date.parse(timestamp);
@@ -107,22 +116,44 @@ async function readTail(file, size) {
   }
 }
 
+function localCredits(lines) {
+  let amounts;
+  for(const line of lines) {
+    if(!line.trim()) continue;
+    const {kind,k,v,i}=JSON.parse(line);
+    if(kind===0) amounts=v.requests?.map(r=>r.copilotCredits);
+    else if(k?.[0]==='requests' && amounts) {
+      if(k.length===1 && kind===2 && Array.isArray(v)) {
+        if(i!==undefined) amounts.length=i;
+        amounts.push(...v.map(r=>r.copilotCredits));
+      } else if(k.length===2 && kind===1) amounts[k[1]]=v.copilotCredits;
+      else if(k.length===3 && k[2]==='copilotCredits' && kind===1) amounts[k[1]]=v;
+      else if(k.length<=2 || k[2]==='copilotCredits') return null;
+    }
+  }
+  if(!amounts?.length || !Array.from(amounts).every(n=>Number.isFinite(n) && n>=0)) return null;
+  return amounts.reduce((sum,n)=>sum+n,0);
+}
+
 function createScanner(root = path.join(os.homedir(), '.copilot', 'session-state'),
                        code = path.join(process.env.APPDATA, 'Code')) {
   const cache = new Map();
+  const localCache = new Map();
+  const costs=new Map();
   const monitor = createMonitor();
   return async () => {
     const rows = [];
     const errors = [];
     let chats = new Map();
+    const local = await localChats(code, errors, localCache);
     try {
       chats = catalog(code, errors);
-      if (!chats.size) errors.push('Ingen chatter i VS Code-katalogen. Viser bare lokale logger.');
+      if (!chats.size && !local.size) errors.push('Ingen chatter i VS Code-katalogen. Viser bare lokale logger.');
     } catch (error) {
       errors.push(`VS Code-katalogen er utilgjengelig (${error.code || error.message}). Viser lokale logger.`);
     }
     const entries = await fs.readdir(root, { withFileTypes: true }).catch(error => {
-      if (!chats.size) throw error;
+      if (!chats.size && !local.size) throw error;
       errors.push(`Arbeidslogger utilgjengelige (${error.code}). Viser chatkatalogen.`);
       return [];
     });
@@ -160,10 +191,29 @@ function createScanner(root = path.join(os.homedir(), '.copilot', 'session-state
     for (const chat of chats.values()) {
       if (!chat.archived) rows.push(combine({ status:'unknown', servers:[] }, chat));
     }
+    for (const chat of local.values()) {
+      if(chat.file.endsWith('.jsonl') && !monthElapsed(chat.time)) {
+        try {
+          const {size,mtimeMs}=await fs.stat(chat.file);
+          const previous=costs.get(chat.id);
+          if(size<=32*1024*1024) {
+            if(previous?.stamp!==`${size}:${mtimeMs}`) {
+              const text=await fs.readFile(chat.file,'utf8');
+              const credits=localCredits(text.split('\n'));
+              costs.set(chat.id,{stamp:`${size}:${mtimeMs}`,credits});
+            }
+            chat.credits=costs.get(chat.id).credits;
+          }
+        } catch(error) {
+          errors.push(`${chat.localId.slice(0,6)}: Kan ikke lese lokal kredittbruk (${error.code || error.name})`);
+        }
+      }
+      rows.push(combine({ status:chat.status, servers:[] }, chat));
+    }
     const repos = new Map(rows.filter(r => r.repository).map(r => [r.folderKey, r.repository]));
     for (const row of rows) {
       row.repository ||= repos.get(row.folderKey);
-      row.group = createHash('sha256').update(row.repository?.toLowerCase() || row.folderKey || row.id).digest('hex');
+      row.group = createHash('sha256').update(row.folderKey || row.repository?.toLowerCase() || row.id).digest('hex');
       delete row.folderKey;
     }
     await monitor(rows, errors);
@@ -185,16 +235,18 @@ function monthElapsed(time, now = Date.now()) {
 
 function combine(log, chat) {
   const id = chat?.id || log.id;
-  const folder = log.directory || chat?.directory || '';
+  const folder = chat?.directory || log.directory || '';
   const allow = chat?.allow && chat.allow !== 'Ukjent' ? chat.allow :
     log.allow ? `${log.allow} (sist logget)` : 'Ukjent';
   const time = Math.max(log.time || 0, chat?.time || 0);
   const status = monthElapsed(time) && !['busy','help'].includes(log.status) ? 'sleep' : log.status;
+  const usage=Number.isFinite(chat?.credits) && (!Number.isFinite(log.usage?.credits) || chat.credits>log.usage.credits)
+    ? {...log.usage,credits:chat.credits,timestamp:undefined} : log.usage;
   return { id, title: chat?.title || log.title || `Økt ${id.slice(0,6)}`,
-    folderKey: folder.toLowerCase(), project: path.basename(folder) || 'Uten mappe',
+    folderKey: folder.toLowerCase(), folder, project: path.basename(folder) || 'Uten mappe',
     repository: log.repository, status, time,
     model: chat?.model || (log.model && `${log.model} (sist brukt)`) || 'Ukjent',
-    allow, usage: log.usage, servers: log.servers, linked: !!chat };
+    allow, usage, servers: log.servers, linked: !!chat && !chat.localId, localId:chat?.localId };
 }
 
-module.exports = { createScanner, statusOf, combine, monthElapsed };
+module.exports = { createScanner, statusOf, combine, monthElapsed, localCredits };

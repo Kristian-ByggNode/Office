@@ -14,6 +14,45 @@
 .dismiss{padding:8px;color:#ffbbb7;border-color:#975954}
 .dismiss:disabled{opacity:.6;cursor:not-allowed}
 #renderError{color:#ffad90}
+#guard{padding:15px;margin:14px 0;border:1px solid #426477;border-radius:16px;background:radial-gradient(ellipse at top,#264856,#141f30 75%);--signal:#79e4c2}
+#guard.alarm{--signal:#ff987f}
+#guard.waiting{--signal:#bfd0e2}
+#guardMap{position:relative}
+#wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--signal)}
+#wires path{fill:none;stroke:currentColor;stroke-width:1.6}
+#wires .pulse{stroke:#fff;stroke-dasharray:3 57;animation:traffic 2s linear infinite}
+@keyframes traffic{to{stroke-dashoffset:60}}
+#watchman{position:relative;width:fit-content;margin:auto;display:flex;align-items:center;gap:12px;padding:6px 14px;background:#172738;border:1px solid var(--signal);border-radius:12px;color:var(--signal)}
+#watchman svg{width:98px;height:70px;flex:none}
+#watchman strong{color:#fff;margin-bottom:4px}
+#guardCost{padding-left:12px;border-left:1px solid #506982;color:#ffdc98;font-size:13px;font-variant-numeric:tabular-nums}
+.agentCost{color:#ffdc98;margin-left:6px;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#guard.stale .serverNode{opacity:.65}
+@media(max-width:650px){#watchman{flex-wrap:wrap}#guardCost{border:0;padding:0}}
+#guardServers:not(:empty){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,196px),1fr));gap:30px 14px;padding:32px 10px 0}
+.serverNode{position:relative;padding:9px 12px;border-radius:10px;background:#172a38;border:1px solid #58847e;overflow-wrap:anywhere;font-size:13px;color:#c4d7e6}
+.serverNode strong{color:#91ebd1;font-size:14px}
+.serverNode:before{content:'';position:absolute;top:-4px;left:calc(50% - 4px);width:8px;height:8px;background:var(--signal);border-radius:50%}
+#guard details{margin:8px 0 0}
+#guard summary{font-size:14px;padding:9px 0}
+#guardActions{display:flex;flex-wrap:wrap;gap:7px}
+#guardActions input,#guardActions button,#ranges button{font:inherit;padding:7px;border-radius:8px}
+#guardActions input{width:110px;background:#101621;color:white;border:1px solid #55768f}
+#guardAlerts,#guardResult{white-space:pre-line;color:#ffce91;overflow-wrap:anywhere}
+#guard p:empty{display:none}
+#ranges{overflow-wrap:anywhere}
+#unmatched{max-height:160px;overflow:auto;line-height:1.7}
+#gitPanel{border:1px solid #344763;border-radius:14px;padding:0 15px;background:#151e2d}
+#gitPanel summary{font-size:15px}
+#gitPanel button{padding:7px 12px;margin:3px}
+#gitPanel button:disabled{opacity:.45;cursor:not-allowed}
+.repo{padding:12px 0;border-top:1px solid #35425a;overflow-wrap:anywhere}
+.repo p{margin:5px 0;white-space:pre-line}
+.repo a{color:#96ccff}
+.gitFlag{font-size:13px;color:#8dd9ff;margin-left:8px}
+.gitFlag[data-state="Oppdatert"]{color:#83e6ba}
+.gitFlag[data-state="Pull nødvendig"],.gitFlag[data-state="Lokale endringer"]{color:#ffce78}
+.gitFlag[data-state="Divergert"],.gitFlag[data-state="Feil"]{color:#ff9797}
 body{background:#101621;color:#f1f6ff;font:14px 'Segoe UI',sans-serif;margin:auto;max-width:1440px;padding:clamp(14px,4vw,52px)}
 header,nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 header{justify-content:space-between}
@@ -37,10 +76,34 @@ select{font:inherit;background:#1a2333;color:inherit;border:1px solid #415574;bo
 #totals{background:#1c3040;font-weight:600;font-size:16px}
 .servers{padding-top:9px;border-top:1px solid #314059;white-space:pre-line;color:#b7c8dc}
 .servers.alert{color:#ffbfae}
-.seat{padding:0;overflow:hidden;display:flex;flex-direction:column;text-align:left;--accent:#bfc9de}
+.seat{padding:0;overflow:hidden;display:flex;flex-direction:column;text-align:left;background:#1a2333;border:1px solid #314059;border-radius:12px}
+.seat button{background:transparent;border:0;border-radius:0;width:100%;text-align:left;padding:0}
+.seat button:focus-visible{outline-offset:-2px}
+.seat{position:relative}
+.seat .more{position:absolute;z-index:1;top:4px;right:4px;width:28px;height:24px;border-radius:7px;text-align:center;background:#101621cc;color:#f1f6ff;font:bold 18px/20px sans-serif}
+.seat .more:hover{background:#39516b}
+#agentActions{position:fixed;inset:auto;margin:0;padding:5px;border:1px solid #59738e;border-radius:10px;background:#172538;color:#f1f6ff;box-shadow:0 6px 20px #0007}
+#agentActions button{display:block;width:100%;padding:9px;text-align:left;border:0;background:transparent}
+#agentActions button:hover,#agentActions button:focus-visible{background:#304960}
+.seat .person strong{padding:12px 16px 0}
+.seat .info{margin:0;border:0;padding:0 16px 12px}
+.seat .info summary{font-size:13px;color:#b8c6dc;padding:9px 0}
+.seat .openChat{padding:0 16px 14px;color:var(--accent,#bfc9de);font-size:13px}
+.seat .openChat:hover,.seat .info summary:hover{text-decoration:underline}
+.layout{display:grid;grid-template-columns:245px minmax(0,1fr);gap:16px;align-items:start}
+.terminalPanel{background:#151e2d;border:1px solid #344763;border-radius:14px;padding:0 13px;overflow-wrap:anywhere}
+.terminalPanel p{font-size:13px;margin:6px 0 12px;line-height:1.5}
+.terminalPanel details{margin:0;border:0}
+.terminalPanel summary{font-size:14px;padding:12px 0}
+.terminalPanel .listening{color:#91ebd1;font-weight:600}
+#terminalWarning{color:#ffce78}
+#terminalList:not(:empty){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(245px,100%),1fr));gap:12px;margin:14px 0}
+.suite .terminalPanel{margin-top:8px}
+@media(max-width:720px){.layout{grid-template-columns:minmax(0,1fr)}}
 .busy{--accent:#8bc9ff}.done{--accent:#83e6ba}.help{--accent:#ffce78}.error{--accent:#ff9797}
 .help,.error{border:2px solid var(--accent)}
-.scene{width:100%;background:linear-gradient(#283955 76%,#152033 76%);position:relative;padding-top:25px}
+.scene{width:100%;background:radial-gradient(ellipse at 74% 32%,#ffc47942,transparent 47%),linear-gradient(#304958 76%,#433431 76%);position:relative;padding-top:25px;--accent:inherit}
+.seat:not(.busy,.done,.help,.error,.sleep){--accent:#bfc9de}
 svg{width:100%;height:108px;display:block}
 .bubble{position:absolute;top:10px;left:50%;transform:translateX(-50%);background:var(--accent);color:#162135;border-radius:9px;padding:4px 10px;white-space:nowrap;font-weight:650;font-size:12px}
 .bubble:after{content:'';position:absolute;left:45%;bottom:-5px;border:6px solid transparent;border-top-color:var(--accent);border-bottom:none}
@@ -73,6 +136,24 @@ footer{padding:0 16px 14px;color:var(--accent);font-size:12px}
 .switch{margin:12px 0}
 #floor{border:1px solid #344763;border-radius:18px;padding:12px;background:#151e2d}
 #campus:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));gap:14px}
+#basement{margin-left:auto;color:#d6c5ff;border-color:#806aaa}
+#basement[aria-pressed=true]{background:#d6c5ff;color:#231936}
+#archiveNote{color:#d6c5ff}
+#campus.plan:not(:empty){display:flex;flex-wrap:wrap;gap:24px 0;padding:12px;border:5px solid #b59577;border-radius:14px;
+  background:repeating-linear-gradient(90deg,#735441 0 23px,#624637 23px 24px)}
+.planRoom{--wall:#275549;position:relative;min-width:0;border:4px solid #d3ad84;padding:10px 10px 16px;
+  background:radial-gradient(ellipse at top,#ffe8b025,transparent 75%),repeating-linear-gradient(#926746 0 17px,#795237 17px 18px);box-shadow:inset 0 6px 10px #41291c80}
+.planRoom:nth-child(3n+2){--wall:#374e70}
+.planRoom:nth-child(3n){--wall:#704657}
+.planRoom:after{content:'';position:absolute;bottom:-4px;left:calc(50% - 21px);width:42px;height:8px;background:#735441;border-inline:4px solid #ffdb9a}
+.planRoom .enter{width:100%;padding:7px;font-weight:600;overflow-wrap:anywhere;color:#fff3d6;background:var(--wall)}
+.desks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,112px),1fr));gap:10px;margin-top:10px}
+.desks button{min-width:0;padding:0 0 5px;color:var(--accent,#becbe0);border-bottom:3px solid}
+.desks .scene{padding-top:21px;border-radius:10px 10px 0 0}
+.desks svg{height:60px}
+.desks .bubble{top:2px;font-size:10px;padding:2px 6px;background:var(--accent,#becbe0)}
+.desks .sleep .scene:after{top:27px;font-size:11px}
+.desks strong{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .suite{padding:12px;background:#151e2d;border:1px solid #344763;border-radius:16px;min-width:0}
 .suite .enter{width:100%;padding:10px;text-align:left;font-size:16px;overflow-wrap:anywhere}
 .suite canvas{display:block;width:100%;height:clamp(245px,33vh,410px);background:radial-gradient(ellipse,#2a4054,#101825);margin:10px 0;border-radius:12px;cursor:pointer}
@@ -83,19 +164,152 @@ footer{padding:0 16px 14px;color:var(--accent);font-size:12px}
 #roomName{font-size:18px;margin:12px 0}
 #inspect{white-space:pre-line;overflow-wrap:anywhere;line-height:1.6;color:#c1d6ed}
 .tools span{font-size:12px;color:#bdcce1}
+body.compact{max-width:1680px;padding:8px 14px;display:flex;flex-direction:column;gap:6px;min-height:100dvh}
+.compact header small,.compact header+p,.compact #usageNote,.compact>p:empty,.compact #rooms:empty{display:none}
+.compact h1{font-size:18px;letter-spacing:0;margin:0}
+.compact header,.compact .switch,.compact nav{gap:6px;margin:0;font-size:12px}
+.compact .switch button,.compact nav button,.compact select{padding:4px 9px}
+.compact #projects{max-width:225px}
+.compact #guard{margin:0;padding:5px 10px;font-size:12px;order:1}
+.compact #guardMap{display:flex;flex-direction:column-reverse}
+.compact #guardServers:not(:empty){grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:16px 9px;padding:0 6px 17px}
+.compact .serverNode{font-size:11px;text-align:center;padding:3px 5px}
+.compact .serverNode strong{font-size:12px}
+.compact .serverNode:before{top:auto;bottom:-4px}
+.compact .serverNode br{display:none}
+.compact .serverNode br+span:before{content:' · '}
+.compact #watchman{padding:1px 12px;gap:8px}
+.compact #watchman svg{width:60px;height:43px}
+.compact #watchman strong{font-size:14px;margin:0}
+.compact #guard details{display:inline-block;vertical-align:top;margin:0 14px 0 0;border:0}
+.compact #guard details[open]{display:block}
+.compact #guard summary{padding:3px 0}
+.compact #guard p,.compact>p{margin:0;font-size:12px}
+.compact main{order:2;display:grid;grid-template-columns:minmax(0,1fr);gap:5px;grid-auto-rows:minmax(min-content,1fr);flex:1;align-content:start}
+.compact main:not(:has(>:nth-child(4))){flex:none;grid-auto-rows:minmax(120px,auto)}
+.projectRow{display:grid;grid-template-columns:clamp(104px,10vw,155px) repeat(var(--seats),minmax(119px,1fr));gap:5px;min-width:0;overflow-x:auto}
+.rowName{display:flex;flex-direction:column;justify-content:center;border-left:3px solid #68c5b5;background:#192e3a;border-radius:8px;padding:7px;overflow-wrap:anywhere;color:#91ebd1}
+.rowName strong{font-size:14px}
+.rowName span{color:#bdcce1;font-size:12px}
+.rowName button{align-self:flex-end;padding:0 7px;line-height:17px;font-weight:bold;color:#e5f7ff}
+.rowName.archived{border-color:#c7acff;color:#dfceff;background:#302841}
+.projectRow .seat{container-type:inline-size}
+.compact main:empty{display:none}
+.compact main:has(.info[open]){grid-auto-rows:auto;align-items:start}
+.compact .seat{display:grid;grid-template-columns:1fr auto;grid-template-rows:1fr auto;border-width:1px;border-left:3px solid var(--accent,#becbe0);min-width:0}
+.compact .seat .person{grid-column:1/-1;display:grid;grid-template-columns:32% minmax(0,1fr);align-items:center}
+.compact .seat .scene{height:100%;display:flex;align-items:center;padding-top:20px}
+.compact .seat svg{height:clamp(29px,4vh,56px)}
+.compact .seat .bubble{top:4px;font-size:11px;padding:2px 5px;white-space:normal;text-align:center;width:max-content;max-width:100%}
+.compact .seat .person strong{padding:3px 30px 3px 6px;font-size:clamp(13px,1.08vw,17px);line-height:1.17;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.compact .seat .info{padding:0 9px;min-width:0}
+.compact .seat .info[open]{grid-column:1/-1;padding-bottom:8px}
+.compact .seat .info summary,.compact .seat .openChat{font-size:12px;padding:4px 0}
+.compact .seat .openChat{padding:4px 9px;text-align:right;white-space:nowrap}
+.compact #gitPanel,.compact #terminalDrawer,.compact #totals{order:3;font-size:12px;margin:0;padding:0 10px;border:1px solid #344763;border-radius:9px}
+.compact #gitPanel>summary,.compact #terminalDrawer>summary{padding:4px 0;font-size:12px}
+.compact #totals{order:4}
+@media(min-width:1050px){
+  .compact header{position:absolute;top:12px;right:max(16px,calc((100% - 1640px)/2))}
+  .compact header h1{display:none}
+  .compact .switch{padding-right:150px}
+}
+.compact nav{margin-left:8px}
+.compact #projects{max-width:190px}
+@container (max-width:330px){
+  .compact .seat .openChat{font-size:0}
+  .compact .seat .openChat:after{content:'Åpne ↗';font-size:12px}
+}
+@container (max-width:245px){
+  .compact .seat .bubble{font-size:10px}
+}
+@container (max-width:200px){
+  .compact .seat .person{display:block;position:relative;padding-top:20px}
+  .compact .seat .scene{position:static;padding:0;height:0}
+  .compact .seat .scene svg,.compact .seat .scene:after{display:none}
+  .compact .seat .bubble{left:5px;transform:none;white-space:nowrap}
+  .compact .seat .bubble:after{display:none}
+  .compact .seat .person strong{padding:2px 5px;font-size:12px;line-height:14px}
+  .compact .seat .openChat,.compact .seat .info{padding:0 4px}
+  .compact .seat .openChat{display:none}
+  .compact .seat .info{grid-column:1/-1}
+  .compact .seat .info summary{font-size:11px}
+  .compact .agentCost{font-size:11px;margin-left:2px}
+}
+@media(max-height:820px){
+  .compact .seat .person strong{font-size:13px;line-height:14px;-webkit-line-clamp:2}
+  .compact .seat .info summary,.compact .seat .openChat{padding-block:1px}
+  .compact .seat .scene{padding-top:18px}
+  .compact .seat svg{height:26px}
+  .compact .seat .more{height:19px;top:2px}
+  .compact .seat .bubble{top:2px}
+  .compact .projectRow>.seat:not(:has(.info[open])){contain:size;min-height:72px}
+  .compact .seat .person{min-height:0}
+}
+.compact #dashboardFooter{order:3;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.compact #dashboardFooter>details{flex:1}
+.compact #dashboardFooter>details[open]{flex-basis:100%}
 </style>
 <header>
   <div><small>BYGGNODE / OFFICE</small><h1>AI-kontoret</h1></div>
   <label><input id="alerts" type="checkbox" checked> Varsle i VS Code</label>
 </header>
 <p>Klikk på en medarbeider for å åpne hele VS Code-prosjektet med riktig chat valgt.</p>
-<div class="switch"><button id="flat" aria-pressed="true">2D · Kort</button><button id="space" aria-pressed="false">3D · Kontorer</button>
+<section id="guard" class="waiting" aria-label="Servervakten">
+  <div id="guardMap">
+    <svg id="wires" aria-hidden="true"><path/><path class="pulse"/></svg>
+    <div id="watchman">
+      <svg viewBox="0 0 98 70" shape-rendering="crispEdges" aria-hidden="true">
+        <path fill="#355573" d="M29 28h40v32H29z"/>
+        <path fill="#ffcf99" d="M36 12h26v19h-6v5H42v-5h-6z"/>
+        <path fill="#527c9d" d="M34 5h5V2h20v3h5v10H34zM34 36h30v20H34z"/>
+        <path fill="#182836" d="M32 12h34v4H32zM41 19h4v5h-4zM53 19h4v5h-4zM45 27h8v2h-8z"/>
+        <path fill="#ffd16d" d="M46 5h6v5h-6zM54 39h6v6h-6z"/>
+        <path fill="#101621" d="M5 31h32v22H5zM18 53h6v5h-6zM61 31h32v22H61zM74 53h6v5h-6z"/>
+        <path fill="currentColor" d="M9 36h23v2H9zM9 41h13v2H9zM9 46h19v2H9zM65 45h4v4h-4zM71 41h4v8h-4zM77 36h4v13h-4zM83 39h4v10h-4z"/>
+        <path fill="#d29764" d="M1 57h96v6H1zM6 63h5v7H6zM87 63h5v7h-5z"/>
+        <path fill="#fff1ce" d="M42 47h12v10H42zM54 49h4v6h-4z"/>
+      </svg>
+      <div><strong>Servervakten</strong><span id="guardState" role="status">Sjekker lokale porter …</span></div>
+      <div id="guardCost" title="Samlet rapportert kredittverdi for synlige agenter, ikke faktura"></div>
+    </div>
+    <div id="guardServers"></div>
+  </div>
+  <p id="guardAlerts" role="alert"></p>
+  <p id="terminalWarning" role="alert"></p>
+  <details>
+    <summary>Sjekk port før oppstart · Reservasjoner</summary>
+    <form id="guardActions">
+      <select id="guardFolder" aria-label="Prosjekt for portsjekk"></select>
+      <input id="guardPort" aria-label="TCP-port" type="number" min="1" max="65535" placeholder="Port" required>
+      <button>Sjekk port</button><button type="button" id="reserve">Reserver port eller område</button>
+      <button type="button" id="rules" title="Kopierer regler og lokale mappestier for registrerte reservasjoner">Kopier agentregler</button>
+    </form>
+    <p id="guardResult" role="status"></p>
+    <div id="ranges"></div>
+    <p>Reservasjoner gjelder bare i Office. Ingen servere startes eller stoppes.</p>
+  </details>
+  <details><summary id="unmatchedCount">Uten kjent VS Code-terminal</summary><div id="unmatched"></div></details>
+</section>
+<details id="gitPanel">
+  <summary>GitHub · Arbeidsmapper <span id="gitCount"></span></summary>
+  <div id="gitActions"></div>
+  <p id="gitMessage" role="status"></p>
+  <div id="gitLocal"></div>
+  <details id="gitRemote" hidden>
+    <summary>GitHub-repoer uten registrert arbeidsmappe <span></span></summary>
+    <div></div>
+  </details>
+</details>
+<div class="switch"><button id="compact" aria-pressed="true">Oversikt</button><button id="flat" aria-pressed="false">2D · Kort</button><button id="space" aria-pressed="false">3D · Kontorer</button>
+<button id="plan" aria-pressed="false">Etasjeplan</button>
+<button id="basement" aria-pressed="false">↓ Kjelleren · Personalarkiv</button>
 <label id="projectPicker">Prosjekt <select id="projects"><option value="">Alle prosjekter</option></select></label></div>
+<p id="archiveNote" hidden>Velg ⋯ ved prosjektnavnet i Oversikt for å hente tilbake et skjult prosjekt. Sovende og enkeltvis skjulte agenter blir her til du henter dem tilbake eller de våkner.</p>
 <div id="rooms"></div>
 <nav aria-label="Filtrer medarbeidere"></nav>
 <div id="totals"></div>
-<p>Samlet forbruk for valgte chatter siden de startet. Siste rapport fra Copilot kan ligge etter. USD viser kredittverdi, ikke faktura.</p>
-<p>Servere viser spor i verktøykall, ikke sikre tilkoblinger. «Lytter» gjelder bare den lokale porten.</p>
+<p id="usageNote">Samlet forbruk for valgte chatter siden de startet. Siste rapport fra Copilot kan ligge etter. USD viser kredittverdi, ikke faktura.</p>
 <p id="preview"></p>
 <p id="errors" role="alert"></p>
 <p id="renderError" role="alert"></p>
@@ -103,6 +317,7 @@ footer{padding:0 16px 14px;color:var(--accent);font-size:12px}
 <section id="campus" aria-label="Kontoroversikt" hidden></section>
 <section id="floor" hidden>
   <h2 id="roomName"></h2>
+  <div class="layout"><aside class="terminalPanel"></aside><div>
   <div class="tools">
     <button id="left" aria-label="Roter mot venstre">↶</button><button id="right" aria-label="Roter mot høyre">↷</button>
     <button id="out" aria-label="Zoom ut">−</button><button id="in" aria-label="Zoom inn">+</button>
@@ -112,15 +327,33 @@ footer{padding:0 16px 14px;color:var(--accent);font-size:12px}
   <canvas id="world" aria-label="Prosjektkontor. Velg medarbeider direkte eller med knappene under."></canvas>
   <p id="inspect"></p>
   <div id="staff"></div>
+  </div></div>
 </section>
 <main></main>
+<div id="dashboardFooter" hidden></div>
+<div id="agentActions" popover aria-label="Agentvalg">
+  <button id="actionOpen">Åpne prosjekt og chat ↗</button>
+  <button id="actionArchive"></button>
+</div>
+<details id="terminalDrawer"><summary id="terminalCount">Henter terminaler fra VS Code …</summary>
+<div id="terminalList" aria-label="Terminaler"></div></details>
 <template>
-  <button class="seat">
+  <article class="seat">
+    <button class="more" aria-expanded="false" aria-controls="agentActions">⋯</button>
+    <button class="person">
     <div class="scene">
       <span class="bubble"></span>
       <svg viewBox="0 0 112 54" shape-rendering="crispEdges" aria-hidden="true">
         <path fill="#1b273d" d="M8 5h25v23H8z"/>
         <path fill="#82a4cc" d="M10 7h21v19H10z"/>
+        <path fill="#ffe2a1" d="M23 9h5v5h-5z"/>
+        <path fill="#609783" d="M10 19l7-7 7 7 4-4 3 4v7H10z"/>
+        <path fill="#402e2d" d="M81 0h1v10h-1z"/>
+        <path fill="#ffc070" d="M78 9h7l4 6H74z"/>
+        <path fill="#fff2bd" d="M78 15h7v2h-7z"/>
+        <path fill="#75b898" d="M96 5h3v12h-3zM91 7h5v5h-5zM99 11h5v5h-5z"/>
+        <path fill="#d88459" d="M93 17h9v5h-9z"/>
+        <path fill="#edbd83" d="M90 22h16v2H90z"/>
         <path fill="#536e97" d="M10 21h4v-4h4v3h5v-6h4v4h4v8H10z"/>
         <path stroke="#283955" stroke-width="2" d="M20 7v19M10 16h21"/>
         <path fill="#111a30" d="M43 25h26v23H43z"/>
@@ -155,23 +388,324 @@ footer{padding:0 16px 14px;color:var(--accent);font-size:12px}
         <path fill="#f8dfbb" d="M27 35h7v6h-7zM25 36h2v4h-2z"/>
       </svg>
     </div>
-    <div class="info"><strong></strong><span class="project"></span>
+    <strong></strong></button>
+    <details class="info"><summary>Detaljer<span class="agentCost"></span></summary><span class="project"></span>
       <span class="model"></span><span class="approval"></span><span class="usage"></span><span class="servers"></span>
-    </div>
-    <footer>Åpne prosjekt og chat ↗</footer>
-  </button>
+    </details>
+    <button class="openChat">Åpne prosjekt og chat ↗</button>
+  </article>
 </template>
 <script nonce="NONCE_VALUE">
 const find = selector => document.querySelector(selector);
 const api = typeof acquireVsCodeApi === 'function' ? acquireVsCodeApi() : null;
+const expandedCards=new Set();
+const closedTerminals=new Set();
+let terminals=[],lastTerminals,lastGuard,lastFolders;
+function drawWires() {
+  const map=find('#guardMap').getBoundingClientRect();
+  const desk=find('#watchman').getBoundingClientRect();
+  const above=document.body.classList.contains('compact');
+  const x=desk.left-map.left+desk.width/2, y=(above?desk.top:desk.bottom)-map.top;
+  const offset=above?-8:15;
+  const routes=[];
+  for(const el of find('#guardServers').children) {
+    const box=el.getBoundingClientRect();
+    const end=(above?box.bottom:box.top)-map.top, center=box.left-map.left+box.width/2;
+    const via=Math.abs(end-y)>Math.abs(offset)*2+5 ? `H3 V${end-offset}` : '';
+    routes.push(`M${x} ${y} V${y+offset} ${via} H${center} V${end}`);
+  }
+  for(const path of find('#wires').children) path.setAttribute('d',routes.join(' '));
+}
+const guardResize=new ResizeObserver(drawWires);
+guardResize.observe(find('#guardMap'));
+guardResize.observe(find('#watchman'));
+function guardAction(action,details={}) {
+  find('#guardResult').textContent='Venter på servervakten …';
+  api.postMessage({type:'guard',action,...details});
+}
+find('#guardActions').onsubmit=e=>{
+  e.preventDefault();
+  guardAction('check',{port:find('#guardPort').value,folder:find('#guardFolder').value});
+};
+find('#reserve').onclick=()=>guardAction('reserve');
+find('#rules').onclick=()=>guardAction('rules');
+find('#guardActions').oninput=()=>{find('#guardResult').textContent='';};
+function renderGuard({servers=[],alerts=[],ranges=[],unmatched=[],checked}={}) {
+  const picker=find('#guardFolder'), selected=picker.value;
+  const folders=new Map();
+  for(const {folder} of [...ranges,...terminals,...gitEntries,...rows])
+    if(folder) folders.set(folder.toLowerCase(),folder);
+  const folderKey=JSON.stringify([...folders]);
+  if(folderKey!==lastFolders) {
+    lastFolders=folderKey;
+    picker.replaceChildren(new Option('Uten prosjekt',''));
+    for(const [key,folder] of folders) picker.add(new Option(folder,key));
+    if(folders.has(selected)) picker.value=selected;
+  }
+  const key=JSON.stringify([servers,alerts,ranges,unmatched,checked]);
+  if(key===lastGuard) return;
+  lastGuard=key;
+  const guard=find('#guard');
+  guard.classList.toggle('waiting',!checked);
+  guard.classList.toggle('stale',!checked && !!api);
+  guard.classList.toggle('alarm',!!alerts.length);
+  find('#guardState').textContent=!api?'Eksempeldata':!checked?(servers.length?'Viser sist kjente porter · prøver igjen':'Portstatus ukjent'):
+    `${servers.length} tilkoblede TCP-lyttere · ${alerts.length?'Mulig portkonflikt':'Ingen registrerte konflikter'} · ${new Date(checked).toLocaleTimeString('nb-NO')}`;
+  find('#guardAlerts').textContent=alerts.join('\n');
+  find('#guardServers').replaceChildren(...servers.map(s=>{
+    const node=document.createElement('div');
+    node.className='serverNode';
+    node.title=s.folder || 'Ukjent prosjektmappe';
+    const title=document.createElement('strong');
+    title.textContent=`${s.folder?projectName({folder:s.folder,project:s.folder.split(/[\\/]/).pop()}):'Ukjent mappe'} · :${s.port}`;
+    const shell=document.createElement('span');
+    shell.textContent=`Terminal-PID ${s.pid}`;
+    node.append(title,`${s.name} · PID ${s.serverPid}`,document.createElement('br'),shell);
+    return node;
+  }));
+  drawWires();
+  for(const el of find('#guardActions').elements) el.disabled=!api;
+  find('#ranges').replaceChildren(...ranges.map(r=>{
+    const line=document.createElement('p'), remove=document.createElement('button');
+    remove.textContent='Fjern reservasjon';
+    remove.onclick=()=>guardAction('remove',r);
+    line.append(`${r.from===r.to?r.from:`${r.from}–${r.to}`} · ${r.folder} `,remove);
+    return line;
+  }));
+  find('#unmatchedCount').textContent=`Uten kjent VS Code-terminal (${unmatched.length}) · inkluderer systemtjenester`;
+  find('#unmatched').textContent=unmatched.map(s=>`:${s.port} (PID ${s.serverPid})`).join(' · ');
+}
+function terminalPanel(row) {
+  const panel=document.createElement('aside');
+  panel.className='terminalPanel';
+  panel.dataset.folder=(row.folder||'').toLowerCase();
+  return panel;
+}
+function renderTerminals() {
+  const groups=new Map();
+  function group(folder) {
+    const key=(folder||'').toLowerCase();
+    if(!groups.has(key)) groups.set(key,{folder,items:[],traces:new Set()});
+    return groups.get(key);
+  }
+  for(const terminal of terminals) group(terminal.folder).items.push(terminal);
+  for(const row of rows) {
+    if(inBasement(row)!==basement) continue;
+    for(const server of row.servers) {
+      if(server.startsWith('localhost:') || server.startsWith('Agent ·'))
+        group(row.folder).traces.add(`${row.title} · ${server}`);
+    }
+  }
+  find('#terminalCount').textContent=`Terminaler: ${terminals.length} åpne · ${terminals.filter(t=>t.ports.length).length} med lytteport`;
+  const list=find('#terminalList');
+  list.replaceChildren();
+  const panels=new Map();
+  for(const panel of document.querySelectorAll('.terminalPanel[data-folder]')) {
+    if(panel.closest('[hidden]')) continue;
+    const key=panel.dataset.folder;
+    if(!key) { panel.textContent='Ukjent prosjektmappe'; continue; }
+    group(key);
+    panels.set(key,panel);
+  }
+  for(const [key,{folder,items,traces}] of groups) {
+    const target=panels.get(key);
+    if(!target && !items.length) continue;
+    const section=document.createElement('details');
+    section.open=!closedTerminals.has(key);
+    section.ontoggle=()=>{
+      if(section.isConnected) section.open ? closedTerminals.delete(key) : closedTerminals.add(key);
+    };
+    const heading=document.createElement('summary');
+    const name=folder ? `${folder.split(/[\\/]/).pop()} · ${locationName({folder})}` : 'Ukjent mappe';
+    heading.textContent=`${target?'':name+' · '}${items.length} ${items.length===1?'terminal':'terminaler'}`;
+    heading.title=folder || '';
+    section.append(heading);
+    for(const t of items) {
+      const p=document.createElement('p');
+      p.textContent=`${t.name} · ${t.state}${t.pid?` · Terminal-PID ${t.pid}`:''}`;
+      for(const listener of t.ports) {
+        const line=document.createElement('span');
+        line.className='listening';
+        line.textContent=`Port ${listener.port} · Server-PID ${listener.serverPid}`;
+        p.append(document.createElement('br'),line);
+      }
+      section.append(p);
+    }
+    if(traces.size) {
+      const sub=document.createElement('strong');
+      sub.textContent='Agentspor · historikk';
+      section.append(sub);
+      for(const trace of traces) {
+        const p=document.createElement('p');
+        p.textContent=trace;
+        section.append(p);
+      }
+    }
+    if(target) target.replaceChildren(section);
+    else {
+      const panel=document.createElement('aside');
+      panel.className='terminalPanel';
+      panel.append(section);
+      list.append(panel);
+    }
+  }
+}
+let gitEntries=[];
+function refreshAges() {
+  for(const el of document.querySelectorAll('#gitPanel time')) el.textContent=age(Number(el.dataset.time));
+}
+setInterval(refreshAges,60000);
+function age(time) {
+  if(!time) return 'ukjent';
+  const minutes=Math.floor((Date.now()-time)/60000);
+  if(minutes<0) return new Date(time).toLocaleString('nb-NO');
+  if(!minutes) return 'nå';
+  if(minutes<60) return `${minutes} min siden`;
+  if(minutes<1440) return `${Math.floor(minutes/60)} t siden`;
+  return `${Math.floor(minutes/1440)} d siden`;
+}
+function gitBadge(item) {
+  const badge=document.createElement('span');
+  badge.className='gitFlag';
+  badge.dataset.state=item.state || 'Feil';
+  badge.textContent=item.state || 'Feil';
+  return badge;
+}
+function pullText(item) {
+  if(item.lastPull===null) return 'Siste Pull: ingen registrert i Git-loggen';
+  if(!item.lastPull) return 'Siste Pull: ukjent';
+  return `Siste Pull: ${new Date(item.lastPull).toLocaleString('nb-NO')} (${age(item.lastPull)})`;
+}
+function locationName(row) {
+  return row.folder ? (/\\OneDrive(?: - [^\\]+)?\\/i.test(row.folder)?'OneDrive':'Lokal') : '';
+}
+function projectName(row) {
+  return [row.project,locationName(row)].filter(Boolean).join(' · ');
+}
+function markProjects() {
+  for(const header of document.querySelectorAll('[data-git-group]')) {
+    header.querySelectorAll('.gitFlag').forEach(b=>b.remove());
+    const row=rows.find(r=>r.group===header.dataset.gitGroup);
+    if(!row) continue;
+    const item=gitEntries.find(entry=>entry.folder.toLowerCase()===row.folder?.toLowerCase());
+    if(item) {
+      const badge=gitBadge(item);
+      badge.textContent+=` · ${pullText(item)}`;
+      badge.title=item.folder;
+      header.append(badge);
+    } else if(row.folder) {
+      const note=document.createElement('span');
+      note.className='gitFlag';
+      note.textContent='Siste Pull: ikke overvåket · Velg Legg til mappe';
+      header.append(note);
+    }
+    if(row.folder) header.title=row.folder;
+  }
+}
+function renderGit({entries,repos,loaded,running,message}) {
+  gitEntries=entries;
+  const button=(label,action,params={})=>{
+    const b=document.createElement('button');
+    b.textContent=label;
+    b.disabled=running || !api;
+    b.onclick=()=>api.postMessage({type:'git',action,...params});
+    return b;
+  };
+  find('#gitActions').replaceChildren(button('Fetch nå','refresh'),button('Legg til mappe','add'),button('Hent GitHub-repoer','github'));
+  find('#gitCount').textContent=`${entries.length} ${entries.length===1?'mappe':'mapper'} · Fetch hvert 5. min`;
+  find('#gitMessage').textContent=message;
+  function card(item) {
+    const div=document.createElement('div');
+    div.className='repo';
+    const heading=document.createElement('strong');
+    heading.textContent=item.repo || item.folder;
+    div.append(heading);
+    if(item.repo) {
+      const link=document.createElement('a');
+      link.href=`https://github.com/${item.repo}`;
+      link.textContent='GitHub ↗';
+      link.target='_blank';
+      div.append(link);
+    }
+    return div;
+  }
+  find('#gitLocal').replaceChildren(...entries.map((item,index)=>{
+    const div=card(item);
+    const params={index,folder:item.folder};
+    div.querySelector('strong').append(gitBadge(item));
+    const info=document.createElement('p');
+    div.append(info);
+    if(item.error) info.textContent=item.error;
+    else {
+      info.textContent=`${item.folder}\n${item.branch} → origin/${item.remote} · ${item.behind} bak · ${item.ahead} foran · ${item.count} endrede filer\nSiste commit: `;
+      for(const [label,time] of [['GitHub ',item.remoteTime],[' · Lokalt ',item.localTime],[' · Sjekket ',item.checked]]) {
+        const el=document.createElement('time');
+        el.dataset.time=time;
+        el.textContent=age(time);
+        info.append(label,el);
+      }
+      info.title=`GitHub: ${new Date(item.remoteTime).toLocaleString('nb-NO')}\nLokalt: ${new Date(item.localTime).toLocaleString('nb-NO')}`;
+      const pull=button('Pull','pull',params), push=button('Push','push',params);
+      pull.disabled ||= !item.behind || !!item.ahead || !!item.count;
+      push.disabled ||= !item.ahead || !!item.behind;
+      div.append(pull,push,button('Vis endringer','changes',params));
+      if(item.behind && item.count) info.textContent+='\nPull er sperret til lokale endringer er håndtert.';
+    }
+    info.append(`\n${pullText(item)}`);
+    if(item.removable) div.append(button('Fjern fra oversikt','remove',params));
+    return div;
+  }));
+  const missing=repos.filter(r=>!entries.some(e=>e.repo?.toLowerCase()===r.repo.toLowerCase()));
+  find('#gitRemote').hidden=!loaded;
+  find('#gitRemote summary span').textContent=String(missing.length);
+  find('#gitRemote div').replaceChildren(...missing.map(r=>{
+    const div=card(r);
+    div.append(button('Clone','clone',{name:r.repo}),` Sist pushet: ${age(r.pushed)}`);
+    return div;
+  }));
+  markProjects();
+}
 const labels = {busy:'Jobber …',help:'Trenger hjelp!',done:'Svar klart!',error:'Feil',idle:'Inaktiv',unknown:'Ukjent status',sleep:'Sover · Zzz'};
-const filters = {all:'Alle',help:'Trenger deg',busy:'Jobber',done:'Svar klart',sleep:'Sover'};
+const filters = {all:'Alle',help:'Trenger deg',busy:'Jobber',done:'Svar klart'};
 const matches = (row, key) => key === 'all' || key === row.status || (key === 'help' && row.status === 'error');
-let filter = 'all', rows = [], last;
+let filter = 'all', rows = [], last, basement=false;
+let archived=new Set(), hiddenProjects=new Set();
+const inBasement=row=>hiddenProjects.has(row.group) || archived.has(row.id);
+function showActions(button,row,project=false) {
+  const menu=find('#agentActions');
+  if(menu.matches(':popover-open')) menu.hidePopover();
+  menu.setAttribute('aria-label',project?'Prosjektvalg':'Agentvalg');
+  const target=project?hiddenProjects:archived;
+  const key=project?row.group:row.id;
+  const hidden=target.has(key);
+  const open=find('#actionOpen');
+  open.hidden=project;
+  open.onclick=()=>{menu.hidePopover();openChat(row);};
+  const move=find('#actionArchive');
+  move.hidden=!project && hiddenProjects.has(row.group);
+  move.textContent=project
+    ? (hidden?'↑ Hent prosjektet tilbake':'↓ Skjul hele prosjektet i kjelleren')
+    : (hidden?'↑ Hent tilbake til kontoret':'↓ Skjul i kjelleren');
+  move.onclick=()=>{
+    menu.hidePopover();
+    if(api) api.postMessage(project ? {type:'archiveProject',group:key,hidden:!hidden} : {type:'archive',id:key,hidden:!hidden});
+    else {
+      if(hidden) target.delete(key);
+      else target.add(key);
+      render();
+    }
+  };
+  menu.onbeforetoggle=e=>button.setAttribute('aria-expanded',e.newState==='open');
+  menu.showPopover({source:button});
+  const rect=button.getBoundingClientRect();
+  menu.style.left=`${Math.max(4,rect.right-menu.offsetWidth)}px`;
+  menu.style.top=`${rect.bottom+menu.offsetHeight+5>innerHeight ? Math.max(4,rect.top-menu.offsetHeight-4) : rect.bottom+4}px`;
+  (project?move:open).focus({preventScroll:true});
+}
 const collapsed = new Set();
 const projects = find('#projects');
 projects.onchange = render;
-let spatial = false, room = '', priorProject = '', overview='all';
+let compact=true, spatial = false, room = '', priorProject = '', overview='all';
 const campus = find('#campus');
 let previews = [];
 const cameras = new Map();
@@ -180,20 +714,31 @@ const ctx = world.getContext('2d');
 const defaults = () => ({angle:-.52, tilt:.62, zoom:1, x:0, y:0});
 let camera, occupants = [], hits = [], drag, selectedId;
 const colors = {busy:'#80c9ff',done:'#83e6ba',help:'#ffce78',error:'#ff9797',unknown:'#becbe0',idle:'#becbe0',sleep:'#c7acff'};
-function changeView(next) {
-  if (next === spatial) return;
+function changeView(next,plan=false,dashboard=false) {
+  if (compact===dashboard && next === spatial && (!next || plan === (overview==='plan'))) return;
+  compact=dashboard;
+  find('#terminalDrawer').open=!compact;
   if (next) {
-    priorProject = projects.value;
-    overview='all';
+    if(!spatial) priorProject = projects.value;
+    overview=plan?'plan':'all';
     filter='all';
-    if(projects.value) { room=projects.value; overview=''; }
-  } else projects.value = priorProject;
+    if(!plan && !spatial && projects.value) { room=projects.value; overview=''; }
+  } else if(spatial) projects.value = priorProject;
   spatial = next;
   render();
   if (spatial) requestAnimationFrame(drawRoom);
 }
+find('#compact').onclick = () => changeView(false,false,true);
 find('#flat').onclick = () => changeView(false);
 find('#space').onclick = () => changeView(true);
+find('#plan').onclick = () => changeView(true,true);
+find('#basement').onclick=()=>{
+  basement=!basement;
+  filter='all';
+  projects.value=priorProject='';
+  if(overview!=='plan') overview='all';
+  render();
+};
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 let animationFrame, lastFrame = 0;
@@ -295,6 +840,10 @@ function paintRoom(world,ctx,occupants,room,camera) {
   for(let i=0;i<columns;i++) {
     const x=(i-(columns-1)/2)*4;
     for(const dx of [-.68,.68]) box(x+dx,.85,back*.94,1.25,1.26,.08,'#bcedff');
+    const lampZ=back-Math.sign(back)*.45;
+    box(x,1.85,lampZ,.12,.55,.12,'#614437');
+    box(x,1.73,lampZ,.64,.25,.48,'#ffbc67');
+    box(x,1.64,lampZ,.42,.1,.32,'#fff2bf');
   }
   for(const z of [-1,1]) {
     const x=side-Math.sign(side)*.65, p=z*(depth/2-.8);
@@ -325,7 +874,7 @@ function paintRoom(world,ctx,occupants,room,camera) {
     const help=row.status==='help', busy=row.status==='busy', phase=time+i*.37;
     const lift=help ? 1.75+.95*Math.abs(Math.sin(phase*4.6)) : 0;
     const seat=help ? .7 : -.68;
-    part(0,lift+.66,seat,.92,.81,.65,`hsl(${parseInt(row.id.slice(0,2),16)*3} 62% 61%)`);
+    part(0,lift+.66,seat,.92,.81,.65,`hsl(${parseInt((row.localId || row.id).slice(0,2),16)*3} 62% 61%)`);
     part(0,lift+1.46,seat,.84,.78,.78,'#ffbe8b');
     part(0,lift+2.05,seat-.03,.92,.3,.85,'#433043');
     for(const sign of [-1,1]) {
@@ -417,7 +966,7 @@ function openChat(row) {
   location.href=`vscode://byggnode.byggnode-office/open?${query}`;
 }
 function withDismiss(row,control) {
-  if(row.status!=='sleep') return control;
+  if(!basement || row.status!=='sleep' || row.localId) return control;
   const wrapper=document.createElement('div');
   wrapper.className='sleeper';
   const button=document.createElement('button');
@@ -489,10 +1038,17 @@ function enterRoom(key) {
   render();
   find('#floor').scrollIntoView({block:'nearest'});
 }
+function runningIn(row) {
+  return terminals.filter(t=>row.folder && t.folder?.toLowerCase()===row.folder.toLowerCase() &&
+    (t.state==='Kjører' || t.ports.length));
+}
 function roomLabel(members) {
   const busy=members.filter(r=>r.status==='busy').length;
   const waiting=members.filter(r=>matches(r,'help')).length;
-  return [members[0].project,busy && `${busy} jobber`,waiting && `${waiting} trenger deg`].filter(Boolean).join(' · ');
+  const running=runningIn(members[0]);
+  const ports=running.flatMap(t=>t.ports.map(p=>`:${p.port}`));
+  return [projectName(members[0]),busy && `${busy} jobber`,waiting && `${waiting} trenger deg`,
+    ports.join(' ') || (running.length && 'Terminal kjører')].filter(Boolean).join(' · ');
 }
 function renderCampus(list) {
   const byRoom=new Map();
@@ -505,8 +1061,27 @@ function renderCampus(list) {
     suite.className='suite';
     const enter=document.createElement('button');
     enter.className='enter';
-    enter.textContent=roomLabel(members)+' ↗';
     enter.onclick=()=>enterRoom(key);
+    if(overview==='plan') {
+      suite.className='planRoom';
+      suite.style.flex=`${members.length} 1 ${Math.ceil(Math.sqrt(members.length))*122+140}px`;
+      enter.title=members[0].folder || members[0].project;
+      enter.textContent=`${roomLabel(members)} · ${members.length} ${members.length===1?'pult':'pulter'} ↗`;
+      const desks=document.createElement('div');
+      desks.className='desks';
+      for(const row of members) {
+        const person=find('template').content.querySelector('.person').cloneNode(true);
+        person.classList.add(row.status);
+        fillPerson(person,row);
+        person.title=`${row.title} · ${labels[row.status]}`;
+        desks.append(person);
+      }
+      suite.append(enter,desks);
+      campus.append(suite);
+      continue;
+    }
+    enter.dataset.gitGroup=key;
+    enter.textContent=roomLabel(members)+' ↗';
     const canvas=document.createElement('canvas');
     const scene={canvas,context:canvas.getContext('2d'),key,hits:[],
       members:members.slice().sort((a,b)=>a.id.localeCompare(b.id))};
@@ -520,7 +1095,7 @@ function renderCampus(list) {
       const row=hitAt(e,canvas,scene.hits);
       canvas.title=row ? `${row.title} · ${labels[row.status]}` : 'Gå inn på kontoret';
     };
-    suite.append(enter,canvas);
+    suite.append(enter,terminalPanel(members[0]),canvas);
     for(const row of members) {
       const button=document.createElement('button');
       button.className=`workerLink ${row.status}`;
@@ -537,7 +1112,9 @@ function renderFloor(list) {
   if(!cameras.has(room)) cameras.set(room,defaults());
   camera=cameras.get(room);
   occupants=list.slice().sort((a,b)=>a.id.localeCompare(b.id));
-  find('#roomName').textContent=`${list[0].project} · ${list.length} på kontoret`;
+  find('#roomName').textContent=`${projectName(list[0])} · ${list.length} på kontoret`;
+  find('#roomName').dataset.gitGroup=room;
+  find('#floor .terminalPanel').dataset.folder=(list[0].folder||'').toLowerCase();
   find('#staff').replaceChildren(...list.map(row=>{
     const button=document.createElement('button');
     button.className=row.status;
@@ -556,28 +1133,77 @@ for (const [key, label] of Object.entries(filters)) {
   find('nav').append(button);
 }
 const number = n => n.toLocaleString('nb-NO',{maximumFractionDigits:2});
+const usdValue=credits=>(credits/100).toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:2});
+function creditSummary(items) {
+  const priced=items.filter(r=>Number.isFinite(r.usage?.credits));
+  const credits=priced.reduce((sum,r)=>sum+r.usage.credits,0);
+  return {credits,usd:usdValue(credits),count:priced.length};
+}
 function consumption(items) {
   const reports = items.map(r => r.usage).filter(Boolean);
   const tokens = reports.filter(u => Number.isFinite(u.input) && Number.isFinite(u.output));
-  const priced = reports.filter(u => Number.isFinite(u.credits));
   const coverage = n => n < items.length ? ` (${n}/${items.length} chatter)` : '';
   const count = tokens.reduce((sum,u) => sum + u.input + u.output,0);
-  const credits = priced.reduce((sum,u) => sum + u.credits,0);
-  const usd = (credits / 100).toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const {credits,usd,count:priced}=creditSummary(items);
   const volume = tokens.length ? `${number(count)} tokens${coverage(tokens.length)}` : 'Tokenbruk ukjent';
-  const cost = priced.length ? `${number(credits)} AI-kreditter ≈ ${usd} USD${coverage(priced.length)}` : 'Kredittverdi ukjent';
+  const cost = priced ? `${number(credits)} AI-kreditter ≈ ${usd} USD${coverage(priced)}` : 'Kredittverdi ukjent';
   return `${volume} · ${cost}`;
 }
+function fillPerson(person,row) {
+  person.querySelector('strong').textContent = row.title;
+  person.querySelector('.bubble').textContent = labels[row.status];
+  const color = (i, palette) => palette[parseInt((row.localId || row.id)[i],16) % palette.length];
+  person.querySelector('.hair').setAttribute('fill', color(0,['#382738','#c47a42','#ead28c','#352421']));
+  person.querySelector('.shirt').setAttribute('fill', color(1,['#f08c77','#b097e1','#6fcab2','#669de2']));
+  for (const part of person.querySelectorAll('.skin')) part.setAttribute('fill',color(2,['#ffcb99','#e2a171','#b57652','#ffdabd']));
+  person.onclick=()=>openChat(row);
+}
 function render() {
+  find('#agentActions').hidePopover();
+  const staff=rows.filter(row=>inBasement(row)===basement);
+  const otherCount=rows.length-staff.length;
+  find('#basement').textContent=basement ? `↑ Til kontoret · ${otherCount}` : `↓ Kjelleren · Personalarkiv (${otherCount})`;
+  find('#basement').setAttribute('aria-pressed',basement);
+  find('#archiveNote').hidden=!basement;
+  find('nav').hidden=basement;
   const selected = projects.value;
-  const groups = new Map(rows.map(r => [r.group, r]));
+  const priority=new Map(), running=new Set();
+  for(const row of staff) {
+    if(!priority.has(row.group) && runningIn(row).length) running.add(row.group);
+    const rank=matches(row,'help') ? 2 : row.status==='busy' || running.has(row.group) ? 1 : 0;
+    priority.set(row.group,Math.max(priority.get(row.group)||0,rank));
+  }
+  const ordered=staff.slice().sort((a,b)=>compact
+    ? (a.folder||'').localeCompare(b.folder||'','nb',{sensitivity:'base'}) || a.group.localeCompare(b.group) ||
+      (a.seat??0)-(b.seat??0) || a.id.localeCompare(b.id)
+    : priority.get(b.group)-priority.get(a.group));
+  const groups = new Map(ordered.map(r => [r.group, r]));
   projects.replaceChildren(new Option('Alle prosjekter',''));
   for (const [key,row] of groups) {
-    projects.add(new Option([row.project,row.repository].filter(Boolean).join(' · '),key));
+    projects.add(new Option([projectName(row),row.repository].filter(Boolean).join(' · '),key));
   }
   if (groups.has(selected)) projects.value = selected;
-  find('#flat').setAttribute('aria-pressed',!spatial);
-  find('#space').setAttribute('aria-pressed',spatial);
+  if(document.body.classList.contains('compact')!==compact) {
+    document.body.classList.toggle('compact',compact);
+    const footer=find('#dashboardFooter');
+    footer.hidden=!compact;
+    if(compact) {
+      find('#basement').before(find('nav'));
+      footer.append(find('#gitPanel'),find('#terminalDrawer'),find('#totals'));
+    } else {
+      find('#rooms').after(find('nav'));
+      find('.switch').before(find('#gitPanel'));
+      find('main').after(find('#terminalDrawer'));
+      find('nav').after(find('#totals'));
+    }
+    requestAnimationFrame(drawWires);
+  }
+  find('#compact').setAttribute('aria-pressed',compact);
+  find('#flat').setAttribute('aria-pressed',!spatial && !compact);
+  const plan=spatial && overview==='plan';
+  find('#space').setAttribute('aria-pressed',spatial && !plan);
+  find('#plan').setAttribute('aria-pressed',plan);
+  campus.classList.toggle('plan',plan);
   find('#projectPicker').hidden=spatial;
   find('main').hidden=spatial;
   if(!spatial) find('#renderError').textContent='';
@@ -585,9 +1211,9 @@ function render() {
   previews=[];
   campus.replaceChildren();
   campus.hidden=!spatial || !overview;
-  if(spatial) {
-    if(!groups.has(room)) room=rows[0]?.group || '';
-    for(const [key,label] of [['active','Aktive kontorer'],['all','Alle kontorer']]) {
+  if(spatial && !plan) {
+    if(!groups.has(room)) room=ordered[0]?.group || '';
+    for(const [key,label] of basement ? [['all','Hele kjelleren']] : [['active','Aktive kontorer'],['all','Alle kontorer']]) {
       const button=document.createElement('button');
       button.textContent=label;
       button.setAttribute('aria-pressed',overview===key);
@@ -596,7 +1222,7 @@ function render() {
     }
     for(const [key,row] of groups) {
       const button=document.createElement('button');
-      button.textContent=roomLabel(rows.filter(r=>r.group===key));
+      button.textContent=roomLabel(ordered.filter(r=>r.group===key));
       button.title=row.repository || row.project;
       button.setAttribute('aria-pressed',!overview && key===room);
       button.onclick=()=>enterRoom(key);
@@ -605,32 +1231,68 @@ function render() {
   }
   const active=spatial ? (overview ? '' : room) : projects.value;
   const activeOnly=spatial && overview==='active';
-  if(activeOnly && filter==='done') filter='all';
-  const scoped = rows.filter(r => activeOnly ? r.status==='busy' || matches(r,'help') : !active || r.group===active);
+  if(activeOnly && !running.size && filter==='done') filter='all';
+  const scoped = ordered.filter(r => activeOnly ? running.has(r.group) || r.status==='busy' || matches(r,'help') : !active || r.group===active);
   for (const button of find('nav').children) {
     const key = button.dataset.key;
-    button.hidden=activeOnly && ['done','sleep'].includes(key);
+    button.hidden=activeOnly && !running.size && key==='done';
     button.textContent = `${filters[key]}  ${scoped.filter(r => matches(r,key)).length}`;
     button.setAttribute('aria-pressed', key === filter);
   }
   const list = scoped.filter(r => matches(r, filter));
+  const total=creditSummary(list);
+  find('#guardCost').textContent=total.count
+    ? `Synlige: ≈ ${total.usd} USD · ${total.count}/${list.length} agenter`
+    : 'Ingen rapportert kredittverdi';
   find('#totals').textContent = list.length ? `I visningen: ${consumption(list)}` : 'Ingen chatter i utvalget';
   find('#empty').textContent = list.length ? '' : rows.length ? 'Ingen økter i dette filteret.' : 'Ingen lokale Copilot-økter funnet.';
-  if(activeOnly && !scoped.length && rows.length)
-    find('#empty').textContent='Ingen jobber eller trenger hjelp nå. Velg Alle kontorer for å se alle prosjekter.';
+  if(!staff.length && basement) find('#empty').textContent='Kjelleren er tom.';
+  else if(!staff.length && rows.length) find('#empty').textContent='Alle ansatte er i kjelleren.';
+  else if(activeOnly && !scoped.length && rows.length)
+    find('#empty').textContent='Ingen aktive kontorer nå. Velg Alle kontorer for å se alle prosjekter.';
   find('#floor').hidden=!spatial || !!overview || !list.length;
   if(spatial) {
     if(overview) renderCampus(list);
     else if(list.length) renderFloor(list);
+    renderTerminals();
+    markProjects();
     return;
   }
   const focus = document.activeElement.dataset.id;
+  const offsets=new Map([...document.querySelectorAll('.projectRow')].map(el=>[el.dataset.group,el.scrollLeft]));
   const sections = new Map();
   const cards = list.map(row => {
-    if (!sections.has(row.group)) {
+    if(compact && !sections.has(row.group)) {
+      const section=document.createElement('section');
+      section.className='projectRow';
+      section.dataset.group=row.group;
+      section.setAttribute('aria-label',projectName(row));
+      const name=document.createElement('div');
+      name.className='rowName';
+      name.title=row.folder || '';
+      const title=document.createElement('strong'), location=document.createElement('span');
+      title.textContent=row.project;
+      location.textContent=locationName(row);
+      const hidden=hiddenProjects.has(row.group);
+      name.classList.toggle('archived',hidden);
+      if(hidden) location.textContent=[location.textContent,'Skjult'].filter(Boolean).join(' · ');
+      if(!basement || hidden) {
+        const more=document.createElement('button');
+        more.textContent='⋯';
+        more.setAttribute('aria-label',`Prosjektvalg for ${projectName(row)}`);
+        more.setAttribute('aria-controls','agentActions');
+        more.setAttribute('aria-expanded','false');
+        more.onclick=()=>showActions(more,row,true);
+        name.append(more);
+      }
+      name.append(title,location);
+      section.append(name);
+      sections.set(row.group,section);
+    } else if (!sections.has(row.group)) {
       const section = document.createElement('details');
       const heading = document.createElement('summary');
-      heading.textContent = row.project;
+      heading.textContent = projectName(row);
+      heading.dataset.gitGroup=row.group;
       const count = document.createElement('span');
       const members = list.filter(r => r.group === row.group);
       const waiting = members.filter(r => matches(r,'help')).length;
@@ -640,7 +1302,10 @@ function render() {
       heading.append(count);
       const grid = document.createElement('div');
       grid.className = 'grid';
-      section.append(heading,grid);
+      const layout=document.createElement('div');
+      layout.className='layout';
+      layout.append(terminalPanel(row),grid);
+      section.append(heading,layout);
       section.open = !collapsed.has(row.group) || filter === 'help';
       section.ontoggle = () => {
         if (section.isConnected && filter !== 'help')
@@ -651,15 +1316,21 @@ function render() {
     const card = find('template').content.firstElementChild.cloneNode(true);
     card.classList.add(row.status);
     card.dataset.id = row.id;
-    card.querySelector('strong').textContent = row.title;
-    card.querySelector('.bubble').textContent = labels[row.status];
-    card.querySelector('.project').textContent = `${row.project || 'Uten mappe'} · ${row.id.slice(0, 6)}`;
+    const more=card.querySelector('.more');
+    more.setAttribute('aria-label',`Valg for ${row.title}`);
+    more.onclick=()=>showActions(more,row);
+    fillPerson(card.querySelector('.person'),row);
+    card.querySelector('.project').textContent = `${projectName(row)} · ${row.localId?'Local · ':''}${(row.localId || row.id).slice(0, 6)}`;
+    card.querySelector('.project').title = row.folder || '';
     card.querySelector('.model').textContent = `Modell: ${row.model}`;
     const approval = card.querySelector('.approval');
     approval.textContent = `Allow All: ${row.allow}`;
     approval.classList.toggle('on',row.allow.startsWith('På'));
     const usage = card.querySelector('.usage');
     const u = row.usage;
+    const cost=card.querySelector('.agentCost');
+    cost.textContent=Number.isFinite(u?.credits)?`≈ $${usdValue(u.credits)}`:'Pris ukjent';
+    cost.title=Number.isFinite(u?.credits)?`${number(u.credits)} AI-kreditter · estimert verdi i USD, ikke faktura`:'Ingen fullstendig kredittrapport';
     usage.textContent = u ? consumption([row]) : 'Ingen forbruksrapport';
     if (Number.isFinite(u?.input) && Number.isFinite(u?.output))
       usage.textContent += `\nInn: ${number(u.input)} · Ut: ${number(u.output)}`;
@@ -668,38 +1339,81 @@ function render() {
     servers.textContent = row.servers.length ? row.servers.join('\n') : 'Ingen serverspor i loggutdraget';
     servers.classList.toggle('alert',row.servers.some(s => s.endsWith('lytter ikke')));
     card.title = row.title + (row.time ? `\nSist aktiv: ${new Date(row.time).toLocaleString('nb-NO')}` : '');
-    const color = (i, palette) => palette[parseInt(row.id[i],16) % palette.length];
-    card.querySelector('.hair').setAttribute('fill', color(0,['#382738','#c47a42','#ead28c','#352421']));
-    card.querySelector('.shirt').setAttribute('fill', color(1,['#f08c77','#b097e1','#6fcab2','#669de2']));
-    for (const part of card.querySelectorAll('.skin')) part.setAttribute('fill',color(2,['#ffcb99','#e2a171','#b57652','#ffdabd']));
-    card.onclick = () => openChat(row);
-    sections.get(row.group).querySelector('.grid').append(withDismiss(row,card));
-    return card;
+    const details=card.querySelector('.info');
+    details.open=expandedCards.has(row.id);
+    details.ontoggle=()=>{
+      if(details.isConnected) details.open ? expandedCards.add(row.id) : expandedCards.delete(row.id);
+    };
+    card.querySelector('.openChat').onclick=()=>openChat(row);
+    const seat=withDismiss(row,card);
+    const section=sections.get(row.group);
+    (compact?section:section.querySelector('.grid')).append(seat);
+    return seat;
   });
+  if(compact) for(const section of sections.values())
+    section.style.setProperty('--seats',Math.max(4,section.childElementCount-1));
   find('main').replaceChildren(...sections.values());
+  if(compact) for(const [key,section] of sections) section.scrollLeft=offsets.get(key)||0;
+  renderTerminals();
+  markProjects();
   cards.find(card => card.dataset.id === focus)?.focus({preventScroll:true});
 }
 find('#alerts').onchange = event => api.postMessage({type:'notify',enabled:event.target.checked});
 window.addEventListener('message', ({data}) => {
+  if(data?.type==='archive') {
+    archived=new Set(data.ids);
+    hiddenProjects=new Set(data.hiddenProjects);
+    render();
+    return;
+  }
+  if(data?.type==='guardResult') {
+    find('#guardResult').textContent=data.result || '';
+    return;
+  }
+  if(data?.type==='terminals') {
+    find('#terminalWarning').textContent=data.warnings.join(' · ');
+    const key=JSON.stringify(data.terminals);
+    if(key!==lastTerminals) {lastTerminals=key;terminals=data.terminals;render();}
+    renderGuard(data.guard);
+    return;
+  }
+  if(data?.type==='git') return renderGit(data);
   if (!Array.isArray(data?.rows)) return;
   find('#errors').textContent = data.errors.join(' · ');
-  const key = JSON.stringify(data.rows);
-  if (key !== last) { rows = data.rows; last = key; render(); }
+  const key = JSON.stringify([data.rows,data.ids,data.hiddenProjects]);
+  if (key !== last) {
+    rows = data.rows;
+    hiddenProjects=new Set(data.hiddenProjects);
+    archived=new Set(data.ids || rows.filter(row=>row.status==='sleep').map(row=>row.id));
+    last = key;
+    render();
+  }
 });
 if (api) api.postMessage({type:'ready'});
 else {
+  document.title='ByggNode Office · DEMO';
+  find('h1').textContent='AI-kontoret · DEMO';
+  find('header + p').textContent='Eksempeldata, ikke dine aktive chatter. I VS Code: Ctrl + Shift + P → ByggNode: Åpne AI-kontoret.';
+  terminals=['Frontend','Backend','PowerShell'].map((name,i)=>({folder:'C:\\Scripts\\ByggNodeV2',name,
+    pid:1400+i,state:i===2?'Ledig':'Kjører',ports:i===2?[]:[{port:i?8000:3000,serverPid:2900+i}]}));
+  find('#terminalWarning').textContent='Eksempeldata';
+  renderGuard({servers:terminals.flatMap(t=>t.ports.map(p=>({...t,...p})))});
   find('#alerts').disabled = true;
   find('#alerts').checked = false;
   find('#preview').textContent = 'Eksempeldata · Klikk ber VS Code åpne en ekte chat med samme prosjekt og navn. Krever ByggNode Office 0.7.0 eller nyere.';
   rows = [
-    ['ByggNodeV2','Langfuse','help','Av · Assistert',['MCP · github-mcp-server']],
+    ['ByggNodeV2','Eksempel · Testjobb','help','Av · Assistert',['MCP · github-mcp-server']],
     ['ByggNodeV2','PDF jobben tar lang tid','busy','På',['localhost:3000 · lytter']],
     ['rev2xml','XML-konvertering','done','Ukjent',[]],
     ['rev2xml','Gammel jobb','sleep','Ukjent',[]],
     ['Office','Nedlasting av extension for kontroll','busy','På',[]]
-  ].map(([project,title,status,allow,servers],i) => ({project,group:project,title,status,allow,servers,
+  ].map(([project,title,status,allow,servers],i) => ({project,folder:`C:\\Scripts\\${project}`,group:project,title,status,allow,servers,
     usage:i===2 ? undefined : {input:100000*(i+1),output:2500,credits:20*(i+1)},
     id:`a${i}3bb4`,model:i%2 ? 'gpt-6.1-sol' : 'gpt-6.3-astra'}));
+  archived=new Set(rows.filter(row=>row.status==='sleep').map(row=>row.id));
+  renderGit({entries:[{repo:'Kristian-ByggNode/Office',folder:'C:\\Scripts\\Office',branch:'main',remote:'main',
+    lastPull:Date.now()-86400000,checked:Date.now(),localTime:Date.now()-7200000,remoteTime:Date.now()-600000,behind:2,ahead:0,count:0,state:'Pull nødvendig'}],
+    repos:[],message:'Eksempeldata · Git-handlinger er kun tilgjengelige i utvidelsen.'});
   render();
 }
 </script>
