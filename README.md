@@ -15,6 +15,9 @@ fokussignalet. Siste signal (mappe, arbeidsområde, tilfeldig ID og tidspunkt)
 lagres lokalt i utvidelseslageret og
 utløper etter to sekunder. Windows kan begrense vindusfokus.
 Velg **Trenger deg** for å se spørsmål og feil.
+Når en Copilot-agent venter på **Implement Plan**, viser Office
+**Godkjenner du plan?** på agentkortet og i VS Code-varselet hvis varsler
+er slått på. Åpne chatten for å vurdere planen. Office godkjenner ingenting.
 
 **Oversikt** er startvisningen. Hver prosjektmappe har sin egen rad under
 servervakten. Agentene beholder rekkefølgen ved statusendringer og omstart.
@@ -77,10 +80,83 @@ og legger kopien til i oversikten. Git bruker sin egen lokale innlogging.
 
 ## Servervakten
 
+**Aktive** viser serverne som lytter nå. **Arkiv** viser stoppede servere
+fra siste kalendermåned, nyeste først. Office husker mappe, port, terminalnavn
+og siste observasjon for servere knyttet til klarerte prosjektterminaler mens
+kontoret er åpent. Systemtjenester og gamle kommandospor brukes ikke.
+Tidligere lagrede kort uten måletid vises med «Ukjent dato» i inntil én
+måned fra oppgraderingen. Uregistrerte servere kan ikke rekonstrueres.
+
+Servere stoppet siste uke vises også som **▶**-knapper under **Aktive**, for
+eksempel etter omstart av PC-en. Ingen av dem starter automatisk.
+
+Velg **▶** i arkivet for å starte igjen. En opptatt port vises som blokkert,
+og når serveren lytter igjen vises den under **Aktive**. Utløpte kort fjernes
+fra oversikten uten å slette lagrede startkommandoer.
+
+Når siste agentsvar ber om omstart, for eksempel «Kan du restarte backend på
+port 3000?», merkes serverkortet **Bør restartes**, og Servervakten viser agent,
+prosjekt og valgene **↻ Restart nå**,
+**Åpne chat**, **Senere (10 min)** og **Avvis**. For sikker gjenkjenning kan
+agenten skrive `Servervakten: restart 3000` på egen linje i sluttsvaret.
+Bruk **Kopier agentregler** for å gi agenten dette formatet. Vanlig tekst
+tolkes etter mønstre og kan bli feiltolket. Office ser etter siste svar
+eller ventende spørsmål i loggutdraget og siste Local-svar i JSONL.
+
+Oppsummeringen fra agenter som avslutter oppgaven selv, leses også. Oppgir
+agenten en port som et annet prosjekt bruker, sier Office fra og tilbyr ikke
+restart derfra.
+
+Er en nyere Office-versjon installert enn den vinduet kjører, vises en gul
+linje øverst med **↻ Last inn vinduet på nytt**. Office åpnes igjen etterpå.
+
+Bare bekreftede servere i samme arbeidsmappe tilbys. Uten port velger du
+selv blant disse. En melding kjører aldri en kommando. Vanlig bekreftelse
+og kontroll av serveren gjelder fortsatt. Forespørselen forsvinner ved
+bekreftet oppstart, avvisning, ny samtaletur, etter 24 timer eller når
+serveren er startet på nytt etter at agenten spurte.
+Beslutningen gjelder i Office og sender ikke svar i chatten.
+
 Servervakten øverst viser én linje per TCP-lytter som kan knyttes til en
 rapportert terminal. Kortet viser prosjekt, port, terminalnavn, server-PID
 og terminal-PID. Hold pekeren over kortet for å se hele mappen. Andre lokale
 TCP-lyttere, inkludert systemtjenester, vises separat uten antatt eier.
+Office leser portene med Windows `netstat` og bruker Windows Script Host
+(`cscript.exe`) til å hente prosess-ID, forelder og starttid. Manuell portsjekk trenger
+ikke å vente på koblingen mellom serverprosesser og terminaler.
+Et tomt svar fra Windows prøves på nytt. Ved feil vises sist kjente data.
+Knappene virker i inntil ett minutt, fordi hver handling måler på nytt først.
+Uten tidligere måling prøver Office å vise portene under «Uten kjent VS Code-terminal».
+
+**☠ Avslutt server** tvangsavslutter bare valgt server-PID, ikke terminalen.
+Alle porter på den prosessen påvirkes. En prosessovervåker kan starte den igjen.
+**↻ Restart** bruker en lagret kommando, ellers den opprinnelige
+kommandoen når VS Code har bekreftet den i samme terminal. Hvis begge mangler,
+ber Office om den før noe stoppes. Kortet viser da **＋ Startkommando**.
+Velg et forslag fra `package.json` eller lim inn selv. Velg **Lagre og start på nytt**
+eller **Start på nytt bare nå**. Avbryt lar serveren kjøre.
+
+**⚙ Rediger startkommando** lagrer eller endrer kommandoen uten å starte noe.
+Tøm feltet for å glemme den. Kommandoer du lagrer, ligger i VS Codes beskyttede
+lagring per lokal prosjektmappe og port, ikke i terminalrapporten. Ikke lim
+inn passord eller nøkler. Kommandoen vises i bekreftelsen og kjøres i en ny
+Office-terminal med prosjektmappen som arbeidsmappe. For en undermappe kan
+du skrive `cd backend; npm run dev:nodemon`. Office gjenkjenner også
+`Set-Location "C:\Prosjekt\backend"` etterfulgt av en kommando på neste linje,
+også Python og `& "...\python.exe"`, og åpner terminalen direkte i undermappen.
+Kontroller mappe og kommando før du bekrefter.
+
+**▶ Start server** vises når en lagret eller manuelt stoppet server har ledig
+port. Office sjekker porten på nytt før start. Etterpå vises «Starter» til
+riktig terminal lytter på porten. Hvis kommandoen avsluttes eller oppstart
+ikke er bekreftet innen 60 sekunder, viser Office hvilken terminal du bør
+sjekke. Hvis terminalen lytter på en annen port, vises begge portnumrene.
+Portkontrollen stopper ikke den andre serveren. Nye Office-terminaler følger
+VS Codes innstillinger for vedvarende terminaler ved omlasting.
+En åpen port er ikke en helsesjekk av applikasjonen. Ingenting starter automatisk.
+Bekreftelsen vises inne i Office. Ubesvart avbrytes den etter knapt to
+minutter, og et nytt klikk erstatter den. Office-vinduet må være klarert. Eldre prosjektvinduer trenger
+ikke lastes inn på nytt for å bruke en manuelt angitt kommando.
 
 Bruk **Sjekk port før oppstart** og velg riktig arbeidsmappe. Sjekken henter
 fersk TCP-status fra Windows. Ved opptatt eller reservert port foreslås først
@@ -114,7 +190,7 @@ Oversikten viser integrerte terminaler fra lokale VS Code-vinduer i samme
 profil med utvidelsen aktivert. Last inn hvert vindu på nytt etter oppdatering.
 Arbeidsmappen fra skallintegrasjonen prioriteres, deretter startmappen eller
 eneste prosjektmappe. «Kjører» og «Ledig» bygger på observerte kommandohendelser;
-«Åpen» betyr at kommandostatus er ukjent. Ingen terminaler eller servere styres.
+«Åpen» betyr at kommandostatus er ukjent. Overvåking alene endrer ikke serverne.
 
 Utvidelsen deler terminalnavn, mappe, PID og status lokalt i VS Codes
 utvidelseslager. Oppføringer eldre enn 15 sekunder ignoreres. Terminaltekst
@@ -129,6 +205,12 @@ aktivitet i én kalendermåned. De tar ikke opp plass i 2D, 3D eller på
 etasjeplanen ovenpå. Velg **Til kontoret** for å gå opp igjen.
 Dette er bare en visning: VS Codes arkivstatus og historikk endres ikke.
 Automatisk arkiverte chatter kommer opp igjen ved ny aktivitet.
+Velg **⋯ → Endre navn** på agentkortet for å endre selve chatnavnet i VS Code.
+Skriv navnet og trykk Enter, eller avbryt med Esc. Office henter navnet fra
+VS Code ved neste oppdatering. For Local-chatter åpnes det opprinnelige
+prosjektvinduet, som må ha den oppdaterte utvidelsen aktivert.
+Chatter uten katalogtilkobling kan ikke gis nytt navn.
+
 I **Oversikt** og **2D · Kort** kan du velge **⋯ → Skjul i kjelleren**
 på en enkelt agent. Den forblir skjult i Office til du velger **⋯ → Hent
 tilbake til kontoret** i personalarkivet. Valget lagres per chat i VS
@@ -150,9 +232,9 @@ metadata og opptil de siste 512 KiB av hver endret hendelseslogg lokalt.
 VS Codes lokale SQLite-katalog og øktdatabaser åpnes skrivebeskyttet.
 Vanlige **Local**-chatter i enkeltmapper hentes fra `workspaceStorage` når
 de har både indeksoppføring og chatfil. Status er et anslag fra lagret
-tilstand og kan henge etter. For Local-chatter med aktivitet siste måned
-leses endrede JSONL-filer på opptil 32 MiB lokalt for å summere siste
-`copilotCredits` per forespørsel. Meldingstekst lagres ikke av Office.
+tilstand og kan henge etter. For prishistorikken leses JSONL-loggene lokalt
+i bakgrunnen, én om gangen. Local-chatter bruker siste `copilotCredits`
+per forespørsel. Meldingstekst lagres ikke av Office.
 Modell og forbruk kan mangle. Lokale chatter kan åpnes, men ikke slettes fra kontoret.
 Ingen logg sendes ut. Varsler gjelder endringer mens kontoret er åpent.
 
@@ -170,8 +252,15 @@ verktøykall sjekkes Windows' lokale TCP-lyttere omtrent hvert 15. sekund.
 Andre programmer kan bruke samme port. Ingen ekstern server kontaktes,
 ingen helsetest kjøres og ingen tjenester startes på nytt.
 
-**Forbruk:** Ved Servervakten står estimert USD-verdi for synlige chatter
-med rapport og antall dekket. Beløp ved Detaljer er per chat, ikke faktura.
+**Forbruk:** Servervakten viser dagens rapporterte USD-verdi for alle
+chatter i Office, inkludert kjelleren, uavhengig av visningsfilter.
+Klikk på beløpet for totalsummen per dag. **Detaljer → Pris historikk**
+viser daglige AI-kreditter og USD for den valgte agenten. Datoene følger
+maskinens lokale tid. Manglende rapporter regnes ikke som null.
+For agentøkter brukes økningen i kumulative rapporter på rapportdatoen.
+En nyere, høyere VS Code-sum bidrar bare med differansen når forespørselens
+dato er kjent. Local-chatter bruker forespørselens dato. Tallene kan komme
+forsinket, særlig under pågående arbeid. Beløpene er ikke fakturabeløp.
 For agentøkter brukes kumulative kredittall fra VS Codes `turn_usage` eller
 Copilot-loggen, aldri summen av de to. Underagentaktivitet kan gi «Jobber»
 når hovedagenten mangler i loggutdraget. Kortet bruker rapporten

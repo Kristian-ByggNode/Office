@@ -3,24 +3,39 @@ const { watch } = require('node:fs');
 const { mkdir, readFile, rename, rm, stat, writeFile } = require('node:fs/promises');
 const { createHash, randomUUID } = require('node:crypto');
 
-async function startWindowFocus(vscode, context) {
+async function startWindowFocus(vscode, context, renameLocal) {
   const dir = context.globalStorageUri.fsPath;
   await mkdir(dir, { recursive:true });
   const name = 'office-focus.json';
   const file = path.join(dir,name);
   const started = Date.now();
   let last, disposed=false;
-  async function receive() {
-    const request = JSON.parse(await readFile(file,'utf8'));
+  async function receive(initial=false) {
+    let raw;
+    try { raw=await readFile(file,'utf8'); }
+    catch(error) { if(error.code==='ENOENT') return; throw error; }
+    const request = JSON.parse(raw);
+    const renameId=request.renameLocal;
+    if(initial && !renameId) return;
     const folders = vscode.workspace.workspaceFolders;
     const workspace = vscode.workspace.workspaceFile;
     if (disposed || request.id===last || !Number.isFinite(request.time) ||
-        request.time<started || Math.abs(Date.now()-request.time)>2000 ||
+        (!renameId && request.time<started) || Math.abs(Date.now()-request.time)>(renameId?30000:2000) ||
         (workspace ? workspace.scheme!=='file' || !request.workspaceFile ||
           path.relative(workspace.fsPath,request.workspaceFile)!=='' : !!request.workspaceFile) ||
         folders?.length!==1 || folders[0].uri.scheme!=='file' ||
         path.relative(folders[0].uri.fsPath,request.directory)!=='') return;
     last=request.id;
+    if(renameId) {
+      if(!renameLocal || typeof renameId!=='string' || !renameId.startsWith('local:')) return;
+      try {
+        if(context.workspaceState.get('lastLocalRename')===request.id) return;
+        await context.workspaceState.update('lastLocalRename',request.id);
+        await renameLocal(renameId,folders[0].uri.fsPath);
+      }
+      catch(error) { vscode.window.showErrorMessage(`Kan ikke endre chatnavn: ${error.message}`); }
+      return;
+    }
     await vscode.commands.executeCommand('workbench.action.switchToMainWindow');
   }
   const watcher=watch(dir,(_event,filename)=>{
@@ -29,11 +44,12 @@ async function startWindowFocus(vscode, context) {
   });
   watcher.on('error',error=>console.error('ByggNode Office: vindusovervåking',error));
   context.subscriptions.push({dispose(){disposed=true;watcher.close();}});
-  return async (directory,workspaceFile)=>{
+  if(renameLocal) void receive(true).catch(error=>console.error('ByggNode Office: lokal chat',error));
+  return async (directory,workspaceFile,renameLocal)=>{
     const id=randomUUID();
     const temp=path.join(dir,`${id}.tmp`);
     try {
-      await writeFile(temp,JSON.stringify({id,directory,workspaceFile,time:Date.now()}));
+      await writeFile(temp,JSON.stringify({id,directory,workspaceFile,renameLocal,time:Date.now()}));
       await rename(temp,file);
     } finally {
       await rm(temp,{force:true});
@@ -55,23 +71,59 @@ function selectChat(chats, target) {
   return chat;
 }
 
-async function agentWorkspace(storage,chat) {
-  const dir=path.join(storage,'agent-windows');
-  await mkdir(dir,{recursive:true});
+function workspacePath(storage,chat) {
   // VS Code keys window layout and editor history by workspace URI, not chat title.
   const key=createHash('sha256').update(JSON.stringify([path.resolve(chat.directory).toLowerCase(),chat.id])).digest('hex');
-  const file=path.join(dir,`${key}.code-workspace`);
+  return path.join(storage,'agent-windows',`${key}.code-workspace`);
+}
+
+function windowTitle(chat) {
   const title=`${chat.title || chat.id} · ${path.basename(chat.directory)}`.replaceAll('${','$ {');
+  return `${title} · \${dirty}\${activeEditorShort}\${separator}\${appName}`;
+}
+
+async function syncWindowTitle(storage,chat) {
+  const file=workspacePath(storage,chat);
+  let raw;
+  try { raw=await readFile(file,'utf8'); }
+  catch(error) { if(error.code==='ENOENT') return; throw error; }
+  // Preserve comments and custom settings in the generated JSONC workspace.
+  const field=/^(\s*"window\.title"\s*:\s*)("(?:[^"\\]|\\.)*")/m.exec(raw);
+  if(!field || !JSON.parse(field[2]).endsWith(' · ${dirty}${activeEditorShort}${separator}${appName}')) return;
+  const title=JSON.stringify(windowTitle(chat));
+  if(field[2]!==title)
+    await writeFile(file,raw.slice(0,field.index)+field[1]+title+raw.slice(field.index+field[0].length));
+}
+
+async function agentWorkspace(storage,chat) {
+  const file=workspacePath(storage,chat);
+  await mkdir(path.dirname(file),{recursive:true});
   const contents=JSON.stringify({
     folders:[{path:chat.directory}],
-    settings:{'window.title':`${title} · \${dirty}\${activeEditorShort}\${separator}\${appName}`}
+    settings:{'window.title':windowTitle(chat)}
   },null,2);
   try {
     await writeFile(file,contents,{flag:'wx'});
   } catch(error) {
     if(error.code!=='EEXIST') throw error;
+    await syncWindowTitle(storage,chat);
   }
   return file;
+}
+
+function chatResource(vscode,chat) {
+  return vscode.Uri.from(chat.localId ? {
+    scheme:'vscode-chat-session', authority:'local', path:`/${Buffer.from(chat.localId).toString('base64url')}`
+  } : {
+    scheme:'agent-host-copilotcli', path:`/${chat.id}`
+  });
+}
+
+async function renameChat(vscode,chat) {
+  const resource=chatResource(vscode,chat);
+  await vscode.commands.executeCommand('agentSession.rename',{
+    resource,providerType:chat.localId?'local':resource.scheme,label:chat.title || chat.id
+  });
 }
 
 async function openProject(vscode, chat, storage) {
@@ -82,11 +134,7 @@ async function openProject(vscode, chat, storage) {
   // Send both resources together so the destination window, not Office, selects the chat.
   await vscode.commands.executeCommand('_files.windowOpen',
     [target],
-    { forceNewWindow: true, chatSessionToOpen: vscode.Uri.from(chat.localId ? {
-      scheme:'vscode-chat-session', authority:'local', path:`/${Buffer.from(chat.localId).toString('base64url')}`
-    } : {
-      scheme: 'agent-host-copilotcli', path: `/${chat.id}`
-    }) });
+    { forceNewWindow: true, chatSessionToOpen: chatResource(vscode,chat) });
   return workspaceFile;
 }
 
@@ -113,4 +161,4 @@ async function dismiss(vscode, scan, id) {
   });
 }
 
-module.exports = { selectChat, openProject, dismiss, startWindowFocus };
+module.exports = { selectChat, openProject, dismiss, startWindowFocus, renameChat, syncWindowTitle };

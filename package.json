@@ -3,7 +3,7 @@
   "displayName": "ByggNode Office",
   "publisher": "byggnode",
   "description": "Et lokalt, animert kontor for Copilot i VS Code.",
-  "version": "0.15.1",
+  "version": "0.22.3",
   "activationEvents": ["onUri","onStartupFinished"],
   "private": true,
   "license": "UNLICENSED",

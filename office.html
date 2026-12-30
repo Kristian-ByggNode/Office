@@ -18,6 +18,11 @@
 #guard.alarm{--signal:#ff987f}
 #guard.waiting{--signal:#bfd0e2}
 #guardMap{position:relative}
+#serverViews{display:flex;gap:3px}
+#serverViews button{font-size:12px;padding:5px 8px}
+#serverViews button[aria-pressed=true]{background:#23534c;color:#d1fff1;border-color:#7dddc5}
+#guard.archive #wires,.serverNode.stopped:before{display:none}
+#serverEmpty{text-align:center;color:#b8c6dc}
 #wires{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:var(--signal)}
 #wires path{fill:none;stroke:currentColor;stroke-width:1.6}
 #wires .pulse{stroke:#fff;stroke-dasharray:3 57;animation:traffic 2s linear infinite}
@@ -25,13 +30,48 @@
 #watchman{position:relative;width:fit-content;margin:auto;display:flex;align-items:center;gap:12px;padding:6px 14px;background:#172738;border:1px solid var(--signal);border-radius:12px;color:var(--signal)}
 #watchman svg{width:98px;height:70px;flex:none}
 #watchman strong{color:#fff;margin-bottom:4px}
-#guardCost{padding-left:12px;border-left:1px solid #506982;color:#ffdc98;font-size:13px;font-variant-numeric:tabular-nums}
+#guardCost{padding:3px 10px;text-align:left;color:#ffdc98;font-size:13px;font-variant-numeric:tabular-nums}
+#guardCost small{display:block;color:#c4d7e6}
+.seat button.priceHistory{margin-top:6px;color:#ffdc98;text-decoration:underline;text-underline-offset:3px}
+#prices{width:min(440px,90vw);max-height:80vh;background:#172738;color:#f1f6ff;border:1px solid #59738e;border-radius:14px;padding:18px;font-variant-numeric:tabular-nums}
+#prices::backdrop{background:#050f1bcc}
+#prices form{float:right}
+#prices h2{margin:0 0 8px;font-size:17px;overflow-wrap:anywhere}
+#prices p{color:#c4d7e6;font-size:13px}
+#prices table{width:100%;border-collapse:collapse;text-align:right}
+#prices th,#prices td{padding:8px 4px;border-bottom:1px solid #304960}
+#prices tr>*:first-child{text-align:left}
+#prices td:last-child{color:#ffdc98;font-weight:600}
 .agentCost{color:#ffdc98;margin-left:6px;font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
 #guard.stale .serverNode{opacity:.65}
 @media(max-width:650px){#watchman{flex-wrap:wrap}#guardCost{border:0;padding:0}}
 #guardServers:not(:empty){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,196px),1fr));gap:30px 14px;padding:32px 10px 0}
 .serverNode{position:relative;padding:9px 12px;border-radius:10px;background:#172a38;border:1px solid #58847e;overflow-wrap:anywhere;font-size:13px;color:#c4d7e6}
 .serverNode strong{color:#91ebd1;font-size:14px}
+.serverControls{float:right;display:flex;gap:4px;margin:1px 0 2px 5px}
+.serverControls button{width:29px;height:29px;padding:0;border-radius:7px;font:20px/1 'Segoe UI Symbol',sans-serif;color:#91ebd1}
+.serverControls button.restart,.serverControls button.start{width:auto;padding:0 9px;font:600 12px/1 'Segoe UI',sans-serif;white-space:nowrap;background:#23534c;color:#d1fff1;border-color:#7dddc5}
+.serverNode.requested{border-color:#ffc56e;background:#352c22}
+.serverNode.requested .serverControls .restart{background:#ffc56e;color:#101621;border-color:#ffc56e}
+.serverControls button.edit.missing{width:auto;padding:0 9px;font:600 12px/1 'Segoe UI',sans-serif;white-space:nowrap;background:#352c22;color:#ffdc98;border:1px dashed #ffc56e}
+#promptSuggestions{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+#promptSuggestions button{font:12px Consolas,monospace;padding:6px 9px}
+#promptSuggestions:empty{display:none}
+.serverNode .need{display:block;color:#9fb4c8}
+.serverNode.requested .need{color:#ffdc98;font-weight:600}
+#serverPrompt{width:min(520px,92vw);background:#172738;color:#f1f6ff;border:1px solid #7dddc5;border-radius:14px;padding:18px}
+#serverPrompt::backdrop{background:#050f1bcc}
+#serverPrompt h2{margin:0 0 8px;font-size:18px;overflow-wrap:anywhere}
+#serverPrompt p{margin:0 0 12px;white-space:pre-line;overflow-wrap:anywhere;color:#c4d7e6;font-size:13px}
+#serverPrompt textarea{width:100%;box-sizing:border-box;margin-bottom:10px;padding:8px;background:#101621;color:#fff;border:1px solid #55768f;border-radius:8px;font:13px Consolas,monospace}
+#serverPrompt #promptError{color:#ff9a91}
+#serverPrompt p:empty{display:none}
+#promptButtons{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+#promptButtons .primary{background:#23534c;color:#d1fff1;border-color:#7dddc5}
+.serverControls button.kill{color:#ff9a91}
+.serverControls button.edit{color:#c4d7e6;font-size:17px}
+.serverNode.stopped{border-style:dashed;--signal:#a5b4c0}
+.serverControls button:disabled{opacity:.45;cursor:not-allowed}
 .serverNode:before{content:'';position:absolute;top:-4px;left:calc(50% - 4px);width:8px;height:8px;background:var(--signal);border-radius:50%}
 #guard details{margin:8px 0 0}
 #guard summary{font-size:14px;padding:9px 0}
@@ -39,6 +79,20 @@
 #guardActions input,#guardActions button,#ranges button{font:inherit;padding:7px;border-radius:8px}
 #guardActions input{width:110px;background:#101621;color:white;border:1px solid #55768f}
 #guardAlerts,#guardResult{white-space:pre-line;color:#ffce91;overflow-wrap:anywhere}
+#guardResult.running{color:#91ebd1}
+#guardResult.failed{color:#ff9a91}
+#restartRequests>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 9px;margin:5px 0;background:#352c22;border:1px solid #916c40;border-radius:9px;color:#ffdc98}
+#outdated{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:6px 0;padding:8px 12px;background:#4a2f16;border:1px solid #ffc56e;border-radius:10px;color:#ffe2ae;font-size:13px}
+#outdated strong{margin-right:auto}
+#outdated button{background:#ffc56e;color:#101621;border-color:#ffc56e;font-weight:600}
+.compact #outdated{order:0}
+@media(min-width:1050px){.compact #outdated{margin-right:160px}}
+#stoppedServers:not(:empty){display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0;color:#c4d7e6;font-size:12px}
+#stoppedServers button{padding:4px 9px;font:600 12px/1.2 'Segoe UI',sans-serif;border-style:dashed;color:#d1fff1}
+#stoppedServers button:disabled{opacity:.45}
+#restartRequests strong{margin-right:auto;overflow-wrap:anywhere}
+#restartRequests button{font:inherit;padding:5px 9px}
+#restartRequests .restart{background:#23534c;color:#d1fff1}
 #guard p:empty{display:none}
 #ranges{overflow-wrap:anywhere}
 #unmatched{max-height:160px;overflow:auto;line-height:1.7}
@@ -173,11 +227,12 @@ body.compact{max-width:1680px;padding:8px 14px;display:flex;flex-direction:colum
 .compact #guard{margin:0;padding:5px 10px;font-size:12px;order:1}
 .compact #guardMap{display:flex;flex-direction:column-reverse}
 .compact #guardServers:not(:empty){grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:16px 9px;padding:0 6px 17px}
-.compact .serverNode{font-size:11px;text-align:center;padding:3px 5px}
+.compact .serverNode{font-size:11px;text-align:center;padding:3px 5px 6px;display:flex;flex-direction:column}
+.compact .serverControls{order:1;flex-wrap:wrap;justify-content:center;margin:3px 0 0}
+.compact .serverControls button{height:24px}
 .compact .serverNode strong{font-size:12px}
 .compact .serverNode:before{top:auto;bottom:-4px}
 .compact .serverNode br{display:none}
-.compact .serverNode br+span:before{content:' · '}
 .compact #watchman{padding:1px 12px;gap:8px}
 .compact #watchman svg{width:60px;height:43px}
 .compact #watchman strong{font-size:14px;margin:0}
@@ -201,6 +256,10 @@ body.compact{max-width:1680px;padding:8px 14px;display:flex;flex-direction:colum
 .compact .seat .scene{height:100%;display:flex;align-items:center;padding-top:20px}
 .compact .seat svg{height:clamp(29px,4vh,56px)}
 .compact .seat .bubble{top:4px;font-size:11px;padding:2px 5px;white-space:normal;text-align:center;width:max-content;max-width:100%}
+.compact .seat .person.planApproval{position:relative;padding-top:21px}
+.compact .seat .planApproval .scene{position:static;padding-top:0}
+.compact .seat .planApproval .bubble{top:2px;left:6px;transform:none;white-space:nowrap;line-height:13px}
+.compact .seat .planApproval .bubble:after{display:none}
 .compact .seat .person strong{padding:3px 30px 3px 6px;font-size:clamp(13px,1.08vw,17px);line-height:1.17;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .compact .seat .info{padding:0 9px;min-width:0}
 .compact .seat .info[open]{grid-column:1/-1;padding-bottom:8px}
@@ -231,10 +290,17 @@ body.compact{max-width:1680px;padding:8px 14px;display:flex;flex-direction:colum
   .compact .seat .bubble:after{display:none}
   .compact .seat .person strong{padding:2px 5px;font-size:12px;line-height:14px}
   .compact .seat .openChat,.compact .seat .info{padding:0 4px}
-  .compact .seat .openChat{display:none}
-  .compact .seat .info{grid-column:1/-1}
+  .compact .seat .openChat:after{font-size:11px;font-weight:600}
   .compact .seat .info summary{font-size:11px}
   .compact .agentCost{font-size:11px;margin-left:2px}
+}
+@container (max-width:180px){
+  .compact .seat .info summary{font-size:0;list-style:none}
+  .compact .seat .info summary:before{content:'▸';font-size:12px}
+  .compact .seat .info[open] summary:before{content:'▾'}
+}
+@container (max-width:130px){
+  .compact .seat .openChat:after{content:'↗';font-size:15px}
 }
 @media(max-height:820px){
   .compact .seat .person strong{font-size:13px;line-height:14px;-webkit-line-clamp:2}
@@ -255,6 +321,7 @@ body.compact{max-width:1680px;padding:8px 14px;display:flex;flex-direction:colum
   <label><input id="alerts" type="checkbox" checked> Varsle i VS Code</label>
 </header>
 <p>Klikk på en medarbeider for å åpne hele VS Code-prosjektet med riktig chat valgt.</p>
+<div id="outdated" role="alert" hidden><strong></strong><button>↻ Last inn vinduet på nytt</button></div>
 <section id="guard" class="waiting" aria-label="Servervakten">
   <div id="guardMap">
     <svg id="wires" aria-hidden="true"><path/><path class="pulse"/></svg>
@@ -271,12 +338,20 @@ body.compact{max-width:1680px;padding:8px 14px;display:flex;flex-direction:colum
         <path fill="#fff1ce" d="M42 47h12v10H42zM54 49h4v6h-4z"/>
       </svg>
       <div><strong>Servervakten</strong><span id="guardState" role="status">Sjekker lokale porter …</span></div>
-      <div id="guardCost" title="Samlet rapportert kredittverdi for synlige agenter, ikke faktura"></div>
+      <div id="serverViews" role="group" aria-label="Servervisning">
+        <button id="activeServers" aria-pressed="true">Aktive</button>
+        <button id="archivedServers" aria-pressed="false" title="Stoppede servere fra siste måned">Arkiv</button>
+      </div>
+      <button id="guardCost" title="Pris historikk · alle agenter, også i kjelleren" aria-haspopup="dialog"></button>
     </div>
     <div id="guardServers"></div>
+    <p id="serverEmpty"></p>
   </div>
   <p id="guardAlerts" role="alert"></p>
+  <div id="stoppedServers"></div>
+  <div id="restartRequests" aria-live="polite"></div>
   <p id="terminalWarning" role="alert"></p>
+  <p id="guardResult" role="status"></p>
   <details>
     <summary>Sjekk port før oppstart · Reservasjoner</summary>
     <form id="guardActions">
@@ -285,9 +360,8 @@ body.compact{max-width:1680px;padding:8px 14px;display:flex;flex-direction:colum
       <button>Sjekk port</button><button type="button" id="reserve">Reserver port eller område</button>
       <button type="button" id="rules" title="Kopierer regler og lokale mappestier for registrerte reservasjoner">Kopier agentregler</button>
     </form>
-    <p id="guardResult" role="status"></p>
     <div id="ranges"></div>
-    <p>Reservasjoner gjelder bare i Office. Ingen servere startes eller stoppes.</p>
+    <p>Reservasjoner gjelder bare i Office. Bekreft stopp og restart her i Office.</p>
   </details>
   <details><summary id="unmatchedCount">Uten kjent VS Code-terminal</summary><div id="unmatched"></div></details>
 </section>
@@ -330,9 +404,25 @@ body.compact{max-width:1680px;padding:8px 14px;display:flex;flex-direction:colum
   </div></div>
 </section>
 <main></main>
+<dialog id="serverPrompt" aria-labelledby="promptTitle" aria-describedby="promptDetail">
+  <h2 id="promptTitle"></h2>
+  <p id="promptDetail"></p>
+  <div id="promptSuggestions" role="group" aria-label="Forslag fra package.json"></div>
+  <textarea id="promptInput" rows="2" aria-label="Startkommando" spellcheck="false"></textarea>
+  <p id="promptError" role="alert"></p>
+  <div id="promptButtons"></div>
+</dialog>
+<dialog id="prices" aria-labelledby="priceTitle">
+  <form method="dialog"><button aria-label="Lukk prishistorikk">✕</button></form>
+  <h2 id="priceTitle"></h2>
+  <p id="priceCoverage"></p>
+  <table><thead><tr><th>Dato</th><th>AI-kreditter</th><th>≈ USD</th></tr></thead><tbody></tbody></table>
+  <p>Rapportert kredittverdi i lokal tid, ikke faktura. Dager uten prisdata vises ikke.</p>
+</dialog>
 <div id="dashboardFooter" hidden></div>
 <div id="agentActions" popover aria-label="Agentvalg">
   <button id="actionOpen">Åpne prosjekt og chat ↗</button>
+  <button id="actionRename">✎ Endre navn</button>
   <button id="actionArchive"></button>
 </div>
 <details id="terminalDrawer"><summary id="terminalCount">Henter terminaler fra VS Code …</summary>
@@ -390,7 +480,8 @@ body.compact{max-width:1680px;padding:8px 14px;display:flex;flex-direction:colum
     </div>
     <strong></strong></button>
     <details class="info"><summary>Detaljer<span class="agentCost"></span></summary><span class="project"></span>
-      <span class="model"></span><span class="approval"></span><span class="usage"></span><span class="servers"></span>
+      <span class="model"></span><span class="approval"></span><span class="usage"></span>
+      <button class="priceHistory" aria-haspopup="dialog">Pris historikk</button><span class="servers"></span>
     </details>
     <button class="openChat">Åpne prosjekt og chat ↗</button>
   </article>
@@ -420,7 +511,9 @@ const guardResize=new ResizeObserver(drawWires);
 guardResize.observe(find('#guardMap'));
 guardResize.observe(find('#watchman'));
 function guardAction(action,details={}) {
-  find('#guardResult').textContent='Venter på servervakten …';
+  find('#guardResult').className='';
+  find('#guardResult').textContent=action==='kill' || action==='restart'
+    ? `Port ${details.port}: Servervakten kontrollerer serveren …` : 'Venter på servervakten …';
   api.postMessage({type:'guard',action,...details});
 }
 find('#guardActions').onsubmit=e=>{
@@ -430,7 +523,95 @@ find('#guardActions').onsubmit=e=>{
 find('#reserve').onclick=()=>guardAction('reserve');
 find('#rules').onclick=()=>guardAction('rules');
 find('#guardActions').oninput=()=>{find('#guardResult').textContent='';};
-function renderGuard({servers=[],alerts=[],ranges=[],unmatched=[],checked}={}) {
+find('#outdated button').onclick=()=>api.postMessage({type:'reload'});
+const promptDialog=find('#serverPrompt');
+let promptId;
+function answerPrompt(value) {
+  if(promptId) api.postMessage({type:'serverPrompt',id:promptId,value});
+}
+function showPrompt({id,title,detail,input,buttons,error}) {
+  find('#promptError').textContent=error || '';
+  if(id===promptId) return;
+  promptId=id;
+  find('#promptTitle').textContent=title;
+  find('#promptDetail').textContent=detail || '';
+  const field=find('#promptInput');
+  field.hidden=!input;
+  field.value=input?.value || '';
+  field.placeholder=input?.placeHolder || '';
+  find('#promptSuggestions').replaceChildren(...(input?.suggestions || []).map(text=>{
+    const button=document.createElement('button');
+    button.textContent=text;
+    button.onclick=()=>{field.value=text;find('#promptError').textContent='';field.focus();};
+    return button;
+  }));
+  const choices=buttons.map((text,i)=>{
+    const button=document.createElement('button');
+    button.textContent=text;
+    if(!i) button.className='primary';
+    button.onclick=()=>answerPrompt(input?{value:field.value,button:text}:text);
+    return button;
+  });
+  const cancel=document.createElement('button');
+  cancel.textContent='Avbryt';
+  cancel.onclick=()=>answerPrompt(null);
+  find('#promptButtons').replaceChildren(cancel,...choices.reverse());
+  if(!promptDialog.open) promptDialog.showModal();
+  (input?field:cancel).focus();
+}
+promptDialog.oncancel=event=>{event.preventDefault();answerPrompt(null);};
+find('#promptInput').onkeydown=event=>{
+  if(event.key!=='Enter' || event.shiftKey || event.isComposing) return;
+  event.preventDefault();
+  find('#promptButtons .primary').click();
+};
+let lastRequests;
+function renderRequests(requests) {
+  const key=JSON.stringify(requests);
+  if(key===lastRequests) return;
+  lastRequests=key;
+  find('#restartRequests').replaceChildren(...requests.map(r=>{
+    const line=document.createElement('div');
+    const label=document.createElement('strong');
+    label.textContent=`⚠ ${r.project}${r.port?` · port ${r.port}`:''} bør restartes · bedt om av ${r.title}`;
+    label.title=r.folder || '';
+    line.append(label);
+    function button(text,action,onclick) {
+      const el=document.createElement('button');
+      el.className=action;
+      el.textContent=text;
+      el.onclick=onclick;
+      line.append(el);
+    }
+    if(r.takenBy) line.append(`Port ${r.port} brukes av ${r.takenBy}, ikke ${r.project}. Ingen restart herfra.`);
+    else if(!r.targets.length) line.append('Ingen bekreftet server i prosjektet');
+    for(const s of r.targets) {
+      const choose=!r.port || r.targets.length>1;
+      button(choose?`↻ Restart · ${s.name} :${s.port} · PID ${s.serverPid}`:'↻ Restart nå','restart',()=>
+        guardAction('restart',{requestId:r.id,host:s.host,pid:s.pid,serverPid:s.serverPid,started:s.started,port:s.port}));
+    }
+    button('Åpne chat','chat',()=>api.postMessage({type:'open',id:r.agent}));
+    button('Senere (10 min)','later',()=>guardAction('later',{requestId:r.id}));
+    button('Avvis','reject',()=>guardAction('reject',{requestId:r.id}));
+    return line;
+  }));
+}
+let serverArchive=false,guardData={};
+function switchServers(archive) {
+  serverArchive=archive;
+  renderGuard(guardData);
+}
+find('#activeServers').onclick=()=>switchServers(false);
+find('#archivedServers').onclick=()=>switchServers(true);
+function renderGuard(data={}) {
+  const {servers=[],stopped=[],requests=[],startStatus=[],alerts=[],ranges=[],unmatched=[],checked,usable=checked}=data;
+  guardData={...data,startStatus:[]};
+  renderRequests(requests);
+  if(startStatus.length) {
+    const result=find('#guardResult');
+    result.className=startStatus.some(s=>s.state==='failed')?'failed':startStatus[0].state;
+    result.textContent=startStatus.map(s=>s.text).join('\n');
+  }
   const picker=find('#guardFolder'), selected=picker.value;
   const folders=new Map();
   for(const {folder} of [...ranges,...terminals,...gitEntries,...rows])
@@ -442,25 +623,74 @@ function renderGuard({servers=[],alerts=[],ranges=[],unmatched=[],checked}={}) {
     for(const [key,folder] of folders) picker.add(new Option(folder,key));
     if(folders.has(selected)) picker.value=selected;
   }
-  const key=JSON.stringify([servers,alerts,ranges,unmatched,checked]);
+  const key=JSON.stringify([servers,stopped,requests,alerts,ranges,unmatched,checked,usable,serverArchive]);
   if(key===lastGuard) return;
   lastGuard=key;
   const guard=find('#guard');
+  guard.classList.toggle('archive',serverArchive);
+  find('#activeServers').textContent=`Aktive (${servers.length})`;
+  find('#archivedServers').textContent=`Arkiv (${stopped.length})`;
+  find('#activeServers').setAttribute('aria-pressed',!serverArchive);
+  find('#archivedServers').setAttribute('aria-pressed',serverArchive);
+  find('#serverEmpty').textContent=serverArchive && !stopped.length?'Ingen stoppede servere fra siste måned.':'';
+  const recent=serverArchive?[]:stopped.filter(s=>!s.occupied && s.lastSeen>Date.now()-7*86400000);
+  find('#stoppedServers').replaceChildren(...(recent.length?['Stoppet siste uke:']:[]),...recent.map(s=>{
+    const button=document.createElement('button');
+    button.textContent=`▶ ${s.folder.split(/[\\/]/).pop()} :${s.port}`;
+    button.title=`Start server · ${s.folder} · sist sett ${new Date(s.lastSeen).toLocaleString('nb-NO',{dateStyle:'short',timeStyle:'short'})}`;
+    button.disabled=!api || !usable;
+    button.onclick=()=>guardAction('start',{id:s.id,port:s.port});
+    return button;
+  }));
   guard.classList.toggle('waiting',!checked);
-  guard.classList.toggle('stale',!checked && !!api);
+  guard.classList.toggle('stale',!usable && !!api);
   guard.classList.toggle('alarm',!!alerts.length);
-  find('#guardState').textContent=!api?'Eksempeldata':!checked?(servers.length?'Viser sist kjente porter · prøver igjen':'Portstatus ukjent'):
+  find('#guardState').textContent=!api?'Eksempeldata':!checked?(servers.length?'Viser sist kjente porter · prøver igjen':
+    unmatched.length?'Se porter uten kjent terminal · prøver igjen':'Portstatus ukjent'):
     `${servers.length} tilkoblede TCP-lyttere · ${alerts.length?'Mulig portkonflikt':'Ingen registrerte konflikter'} · ${new Date(checked).toLocaleTimeString('nb-NO')}`;
   find('#guardAlerts').textContent=alerts.join('\n');
-  find('#guardServers').replaceChildren(...servers.map(s=>{
+  find('#guardServers').replaceChildren(...(serverArchive?stopped:servers).map(s=>{
     const node=document.createElement('div');
-    node.className='serverNode';
+    node.className=s.stopped?'serverNode stopped':'serverNode';
     node.title=s.folder || 'Ukjent prosjektmappe';
     const title=document.createElement('strong');
     title.textContent=`${s.folder?projectName({folder:s.folder,project:s.folder.split(/[\\/]/).pop()}):'Ukjent mappe'} · :${s.port}`;
+    const request=!s.stopped && requests.find(r=>(r.port || r.targets.length===1) &&
+      r.targets.some(t=>t.host===s.host && t.serverPid===s.serverPid && t.port===s.port));
+    node.classList.toggle('requested',!!request);
+    const need=document.createElement('span');
+    need.className='need';
+    need.textContent=request?`⚠ Bør restartes · ${request.title}`:'Kjører · ingen har bedt om restart';
     const shell=document.createElement('span');
     shell.textContent=`Terminal-PID ${s.pid}`;
-    node.append(title,`${s.name} · PID ${s.serverPid}`,document.createElement('br'),shell);
+    const buttons=document.createElement('div');
+    buttons.className='serverControls';
+    const actions=s.stopped?[['start','▶ Start','Start server']]:
+      [['kill','☠','Avslutt server'],['restart','↻ Restart','Restart server']];
+    actions.push(['edit','⚙','Rediger startkommando']);
+    for(const [action,icon,label] of actions) {
+      const button=document.createElement('button');
+      button.className=action;
+      const missing=action==='edit' && s.needsCommand;
+      button.classList.toggle('missing',!!missing);
+      button.textContent=missing?'＋ Startkommando':icon;
+      const description=`${label} · port ${s.port}${s.stopped?'':` · PID ${s.serverPid}`}`;
+      button.setAttribute('aria-label',description);
+      const reason=!api?'Kun i VS Code':!usable?'Venter på fersk portstatus':
+        action==='start' && s.occupied?'Porten er opptatt av en annen prosess':
+        s.trusted===false?'Prosjektet er ikke klarert':!s.stopped && (!s.host || !s.started || s.pid===s.serverPid)?'Kan ikke bekrefte server og terminal':
+        action!=='kill' && !s.folder?'Mangler prosjektmappe':'';
+      button.disabled=!!reason;
+      button.title=reason || description;
+      button.onclick=()=>guardAction(action,{id:s.id,host:s.host,pid:s.pid,serverPid:s.serverPid,port:s.port,started:s.started,
+        requestId:action==='restart'?request?.id:undefined});
+      buttons.append(button);
+    }
+    if(s.stopped) {
+      const last=s.lastSeen?`Sist sett ${new Date(s.lastSeen).toLocaleString('nb-NO',{dateStyle:'short',timeStyle:'short'})}`:'Ukjent dato';
+      node.append(buttons,title,`${s.occupied?'Port opptatt':'Stoppet'} · ${last}`);
+    }
+    else node.append(buttons,title,`${s.name} · PID ${s.serverPid}`,document.createElement('br'),shell,need);
     return node;
   }));
   drawWires();
@@ -666,6 +896,7 @@ function renderGit({entries,repos,loaded,running,message}) {
   markProjects();
 }
 const labels = {busy:'Jobber …',help:'Trenger hjelp!',done:'Svar klart!',error:'Feil',idle:'Inaktiv',unknown:'Ukjent status',sleep:'Sover · Zzz'};
+const statusLabel=row=>row.planApproval?'Godkjenner du plan?':labels[row.status];
 const filters = {all:'Alle',help:'Trenger deg',busy:'Jobber',done:'Svar klart'};
 const matches = (row, key) => key === 'all' || key === row.status || (key === 'help' && row.status === 'error');
 let filter = 'all', rows = [], last, basement=false;
@@ -681,6 +912,12 @@ function showActions(button,row,project=false) {
   const open=find('#actionOpen');
   open.hidden=project;
   open.onclick=()=>{menu.hidePopover();openChat(row);};
+  const rename=find('#actionRename');
+  rename.hidden=project;
+  rename.disabled=!api || !(row.linked || row.localId);
+  rename.title=rename.disabled?'Krever en tilkoblet VS Code-chat':
+    row.localId?'Endre chatnavn i det opprinnelige prosjektvinduet':'Endre navn i VS Code og Office';
+  rename.onclick=()=>{menu.hidePopover();api.postMessage({type:'rename',id:row.id});};
   const move=find('#actionArchive');
   move.hidden=!project && hiddenProjects.has(row.group);
   move.textContent=project
@@ -957,7 +1194,7 @@ function paintRoom(world,ctx,occupants,room,camera) {
 }
 function inspect(row) {
   selectedId=row.id;
-  find('#inspect').textContent=`${row.title} · ${labels[row.status]} · ${row.model} · Allow All: ${row.allow}\n${consumption([row])}\n${row.servers.join(' · ') || 'Ingen serverspor i loggutdraget'}`;
+  find('#inspect').textContent=`${row.title} · ${statusLabel(row)} · ${row.model} · Allow All: ${row.allow}\n${consumption([row])}\n${row.servers.join(' · ') || 'Ingen serverspor i loggutdraget'}`;
 }
 function openChat(row) {
   if(api) return api.postMessage({type:'open',id:row.id});
@@ -1073,7 +1310,7 @@ function renderCampus(list) {
         const person=find('template').content.querySelector('.person').cloneNode(true);
         person.classList.add(row.status);
         fillPerson(person,row);
-        person.title=`${row.title} · ${labels[row.status]}`;
+        person.title=`${row.title} · ${statusLabel(row)}`;
         desks.append(person);
       }
       suite.append(enter,desks);
@@ -1093,13 +1330,13 @@ function renderCampus(list) {
     };
     canvas.onmousemove=e=>{
       const row=hitAt(e,canvas,scene.hits);
-      canvas.title=row ? `${row.title} · ${labels[row.status]}` : 'Gå inn på kontoret';
+      canvas.title=row ? `${row.title} · ${statusLabel(row)}` : 'Gå inn på kontoret';
     };
     suite.append(enter,terminalPanel(members[0]),canvas);
     for(const row of members) {
       const button=document.createElement('button');
       button.className=`workerLink ${row.status}`;
-      button.textContent=`${row.title} · ${labels[row.status]}`;
+      button.textContent=`${row.title} · ${statusLabel(row)}`;
       button.onclick=()=>openChat(row);
       suite.append(withDismiss(row,button));
     }
@@ -1118,7 +1355,7 @@ function renderFloor(list) {
   find('#staff').replaceChildren(...list.map(row=>{
     const button=document.createElement('button');
     button.className=row.status;
-    button.textContent=`${row.title} · ${labels[row.status]}`;
+    button.textContent=`${row.title} · ${statusLabel(row)}`;
     button.onfocus=button.onmouseenter=()=>inspect(row);
     button.onclick=()=>{inspect(row);openChat(row);};
     return withDismiss(row,button);
@@ -1134,6 +1371,54 @@ for (const [key, label] of Object.entries(filters)) {
 }
 const number = n => n.toLocaleString('nb-NO',{maximumFractionDigits:2});
 const usdValue=credits=>(credits/100).toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:2});
+const priceDialog=find('#prices');
+let priceAgent;
+function dayKey(date) {
+  return `${date.getFullYear()}-${String(date.getMonth()+1).padStart(2,'0')}-${String(date.getDate()).padStart(2,'0')}`;
+}
+function dailyPrices(items) {
+  const days={};
+  let covered=0,loading=0,partial=0;
+  for(const {prices} of items) {
+    const entries=Object.entries(prices?.days || {});
+    if(prices?.loading) loading++;
+    if(entries.length) covered++;
+    if(entries.length && prices.partial) partial++;
+    for(const [date,credits] of entries) days[date]=(days[date] || 0)+credits;
+  }
+  return {days,covered,loading,partial};
+}
+function renderPrices() {
+  const all=dailyPrices(rows);
+  const today=all.days[dayKey(new Date())];
+  const guard=find('#guardCost');
+  const hint=document.createElement('small');
+  hint.textContent=all.loading?'Henter priser …':`Pris historikk · ${all.covered}/${rows.length} agenter`;
+  guard.replaceChildren(`I dag · alle: ${today===undefined?'Ingen rapport':`≈ ${usdValue(today)} USD`}`,hint);
+  if(!priceDialog.open) return;
+  const agent=priceAgent && rows.find(row=>row.id===priceAgent);
+  const data=priceAgent?dailyPrices(agent?[agent]:[]):all;
+  find('#priceTitle').textContent=`Pris historikk · ${priceAgent?agent?.title || 'Ukjent agent':'Alle agenter'}`;
+  const notes=[];
+  if(!priceAgent) notes.push(`${data.covered}/${rows.length} agenter med daterte rapporter, inkludert kjelleren.`);
+  if(data.loading) notes.push('Henter rapporter …');
+  if(!data.covered && !data.loading) notes.push('Ingen daterte prisdata tilgjengelig.');
+  if(data.partial || (!priceAgent && data.covered<rows.length)) notes.push('Ufullstendige data – beløp kan mangle.');
+  find('#priceCoverage').textContent=notes.join(' ');
+  find('#prices table').hidden=!data.covered;
+  find('#prices tbody').replaceChildren(...Object.keys(data.days).sort().reverse().map(date=>{
+    const tr=document.createElement('tr');
+    for(const text of [date.split('-').reverse().join('.'),number(data.days[date]),usdValue(data.days[date])])
+      tr.insertCell().textContent=text;
+    return tr;
+  }));
+}
+function showPrices(id) {
+  priceAgent=id;
+  priceDialog.showModal();
+  renderPrices();
+}
+find('#guardCost').onclick=()=>showPrices();
 function creditSummary(items) {
   const priced=items.filter(r=>Number.isFinite(r.usage?.credits));
   const credits=priced.reduce((sum,r)=>sum+r.usage.credits,0);
@@ -1150,8 +1435,9 @@ function consumption(items) {
   return `${volume} · ${cost}`;
 }
 function fillPerson(person,row) {
+  person.classList.toggle('planApproval',!!row.planApproval);
   person.querySelector('strong').textContent = row.title;
-  person.querySelector('.bubble').textContent = labels[row.status];
+  person.querySelector('.bubble').textContent = statusLabel(row);
   const color = (i, palette) => palette[parseInt((row.localId || row.id)[i],16) % palette.length];
   person.querySelector('.hair').setAttribute('fill', color(0,['#382738','#c47a42','#ead28c','#352421']));
   person.querySelector('.shirt').setAttribute('fill', color(1,['#f08c77','#b097e1','#6fcab2','#669de2']));
@@ -1240,10 +1526,7 @@ function render() {
     button.setAttribute('aria-pressed', key === filter);
   }
   const list = scoped.filter(r => matches(r, filter));
-  const total=creditSummary(list);
-  find('#guardCost').textContent=total.count
-    ? `Synlige: ≈ ${total.usd} USD · ${total.count}/${list.length} agenter`
-    : 'Ingen rapportert kredittverdi';
+  renderPrices();
   find('#totals').textContent = list.length ? `I visningen: ${consumption(list)}` : 'Ingen chatter i utvalget';
   find('#empty').textContent = list.length ? '' : rows.length ? 'Ingen økter i dette filteret.' : 'Ingen lokale Copilot-økter funnet.';
   if(!staff.length && basement) find('#empty').textContent='Kjelleren er tom.';
@@ -1328,6 +1611,7 @@ function render() {
     approval.classList.toggle('on',row.allow.startsWith('På'));
     const usage = card.querySelector('.usage');
     const u = row.usage;
+    card.querySelector('.priceHistory').onclick=()=>showPrices(row.id);
     const cost=card.querySelector('.agentCost');
     cost.textContent=Number.isFinite(u?.credits)?`≈ $${usdValue(u.credits)}`:'Pris ukjent';
     cost.title=Number.isFinite(u?.credits)?`${number(u.credits)} AI-kreditter · estimert verdi i USD, ikke faktura`:'Ingen fullstendig kredittrapport';
@@ -1366,7 +1650,18 @@ window.addEventListener('message', ({data}) => {
     render();
     return;
   }
+  if(data?.type==='outdated') {
+    find('#outdated strong').textContent=`Dette vinduet kjører Office ${data.running}. Versjon ${data.installed} er installert.`;
+    find('#outdated').hidden=false;
+    return;
+  }
+  if(data?.type==='serverPrompt') return showPrompt(data);
+  if(data?.type==='serverPromptClose') {
+    if(data.id===promptId) {promptId=undefined;promptDialog.close();}
+    return;
+  }
   if(data?.type==='guardResult') {
+    find('#guardResult').className='';
     find('#guardResult').textContent=data.result || '';
     return;
   }
@@ -1380,7 +1675,7 @@ window.addEventListener('message', ({data}) => {
   if(data?.type==='git') return renderGit(data);
   if (!Array.isArray(data?.rows)) return;
   find('#errors').textContent = data.errors.join(' · ');
-  const key = JSON.stringify([data.rows,data.ids,data.hiddenProjects]);
+  const key = JSON.stringify([data.rows,data.ids,data.hiddenProjects,dayKey(new Date())]);
   if (key !== last) {
     rows = data.rows;
     hiddenProjects=new Set(data.hiddenProjects);
@@ -1409,6 +1704,7 @@ else {
     ['Office','Nedlasting av extension for kontroll','busy','På',[]]
   ].map(([project,title,status,allow,servers],i) => ({project,folder:`C:\\Scripts\\${project}`,group:project,title,status,allow,servers,
     usage:i===2 ? undefined : {input:100000*(i+1),output:2500,credits:20*(i+1)},
+    prices:i===2 ? undefined : {days:{[dayKey(new Date())]:8*(i+1),[dayKey(new Date(Date.now()-86400000))]:12*(i+1)}},
     id:`a${i}3bb4`,model:i%2 ? 'gpt-6.1-sol' : 'gpt-6.3-astra'}));
   archived=new Set(rows.filter(row=>row.status==='sleep').map(row=>row.id));
   renderGit({entries:[{repo:'Kristian-ByggNode/Office',folder:'C:\\Scripts\\Office',branch:'main',remote:'main',

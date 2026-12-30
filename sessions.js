@@ -1,9 +1,11 @@
 const fs = require('node:fs/promises');
+const { createReadStream } = require('node:fs');
 const path = require('node:path');
 const os = require('node:os');
 const { createHash } = require('node:crypto');
 const { catalog, localChats } = require('./catalog');
 const { observe, observeOutput, createMonitor } = require('./servers');
+const { restartRequests } = require('./restartRequests');
 
 function usageSnapshot(data, timestamp) {
   const snapshot = data.accountingSnapshot || data;
@@ -24,6 +26,8 @@ function usageSnapshot(data, timestamp) {
 
 function statusOf(text, now = Date.now(), details = { servers: new Set() }) {
   const pending = new Map();
+  const questions = new Map();
+  const plans = new Set();
   let status = 'unknown';
   let time = 0;
   for (const line of text.split('\n')) {
@@ -54,6 +58,9 @@ function statusOf(text, now = Date.now(), details = { servers: new Set() }) {
     switch (type) {
       case 'user.message':
         pending.clear();
+        questions.clear();
+        plans.clear();
+        details.restarts=[];
         status = 'busy';
         break;
       case 'assistant.turn_start':
@@ -63,27 +70,53 @@ function statusOf(text, now = Date.now(), details = { servers: new Set() }) {
       case 'assistant.message':
         status = data.phase === 'final_answer' || (!data.phase && data.toolRequests?.length === 0)
           ? 'done' : 'busy';
-        if (status === 'done') pending.clear();
+        if (status === 'done') {
+          pending.clear();
+          questions.clear();
+          plans.clear();
+          details.restarts=restartRequests(data.content,at);
+        }
+        break;
+      case 'session.task_complete':
+        // Autopilot puts its final answer here instead of in an assistant message.
+        pending.clear();
+        questions.clear();
+        plans.clear();
+        status='done';
+        details.restarts=restartRequests(data.summary,at);
         break;
       case 'tool.execution_start':
-        if (['ask_user', 'vscode_askQuestions'].includes(data.toolName)) pending.set(key, at);
+        if(data.toolName==='exit_plan_mode' && data.toolCallId) plans.add(data.toolCallId);
+        if (['ask_user', 'vscode_askQuestions'].includes(data.toolName)) {
+          pending.set(key, at);
+          const prompt=data.arguments?.message ?? data.arguments?.questions?.map?.(q=>q.question).join('\n');
+          questions.set(key,restartRequests(prompt,at));
+        }
         status = 'busy';
         break;
       case 'permission.requested':
       case 'user_input.requested':
         pending.set(key, at);
+        if(type==='user_input.requested') questions.set(key,restartRequests(data.question || data.message,at));
         status = 'busy';
         break;
+      case 'human_response.recorded':
+        plans.delete(data.toolCallId);
+        continue;
       case 'permission.completed':
       case 'user_input.completed':
       case 'tool.execution_complete':
+        if(type==='tool.execution_complete') plans.delete(data.toolCallId);
         pending.delete(key);
+        questions.delete(key);
         status = 'busy';
         break;
       case 'session.error':
       case 'abort':
       case 'session.shutdown':
         pending.clear();
+        questions.clear();
+        plans.clear();
         if (type !== 'session.shutdown' || status !== 'done')
           status = type === 'session.error' ? 'error' : 'idle';
         break;
@@ -91,6 +124,9 @@ function statusOf(text, now = Date.now(), details = { servers: new Set() }) {
     }
     time = at;
   }
+  if(questions.size) details.restarts=[...new Map([...questions.values()].flat().map(r=>[r.port,r])).values()];
+  details.planApproval=plans.size>0;
+  if(details.planApproval) return 'help';
   if ([...pending.values()].some(at => now - at >= 2500)) return 'help';
   if (status === 'busy' && now - time > 1800000) return 'unknown';
   return status;
@@ -116,30 +152,155 @@ async function readTail(file, size) {
   }
 }
 
-function localCredits(lines) {
-  let amounts;
-  for(const line of lines) {
-    if(!line.trim()) continue;
-    const {kind,k,v,i}=JSON.parse(line);
-    if(kind===0) amounts=v.requests?.map(r=>r.copilotCredits);
-    else if(k?.[0]==='requests' && amounts) {
+function addDay(days,time,amount) {
+  const d=new Date(time);
+  if(!Number.isFinite(d.getTime()) || d.getTime()<=0) return false;
+  const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  days[key]=(days[key] || 0)+amount;
+  return true;
+}
+
+function localReport() {
+  let requests;
+  function responseRequests(parts,time) {
+    if(!Array.isArray(parts) || time<Date.now()-86400000) return [];
+    return restartRequests(parts.filter(p=>p && !p.kind && typeof p.value==='string').map(p=>p.value).join('\n'),time);
+  }
+  const entry=({timestamp,copilotCredits,response})=>({timestamp,copilotCredits,restarts:responseRequests(response,timestamp)});
+  function accept({kind,k,v,i}) {
+    if(kind===0) requests=v.requests?.map(entry);
+    else if(k?.[0]==='requests' && requests) {
       if(k.length===1 && kind===2 && Array.isArray(v)) {
-        if(i!==undefined) amounts.length=i;
-        amounts.push(...v.map(r=>r.copilotCredits));
-      } else if(k.length===2 && kind===1) amounts[k[1]]=v.copilotCredits;
-      else if(k.length===3 && k[2]==='copilotCredits' && kind===1) amounts[k[1]]=v;
-      else if(k.length<=2 || k[2]==='copilotCredits') return null;
+        if(i!==undefined) requests.length=i;
+        requests.push(...v.map(entry));
+      } else if(k.length===2 && kind===1) requests[k[1]]=entry(v);
+      else if(k.length===3 && k[2]==='response' && requests[k[1]]) {
+        const request=requests[k[1]];
+        const found=responseRequests(v,request.timestamp);
+        if(found.length || kind===1) request.restarts=found;
+      }
+      else if(k.length===3 && ['timestamp','copilotCredits'].includes(k[2]) && requests[k[1]])
+        requests[k[1]][k[2]]=kind===1?v:undefined;
+      else if(k.length<=2 || ['timestamp','copilotCredits'].includes(k[2])) requests=undefined;
     }
   }
-  if(!amounts?.length || !Array.from(amounts).every(n=>Number.isFinite(n) && n>=0)) return null;
-  return amounts.reduce((sum,n)=>sum+n,0);
+  function result() {
+    const days={};
+    let credits=0,missing=0,undated=0;
+    for(const request of requests || []) {
+      const amount=request?.copilotCredits;
+      if(!Number.isFinite(amount) || amount<0) { missing++; continue; }
+      credits+=amount;
+      if(!addDay(days,request.timestamp,amount)) undated++;
+    }
+    const restarts=requests?.at(-1)?.restarts;
+    return {days,credits:requests?.length && !missing?credits:null,partial:!!(missing || undated),
+      ...(restarts?.length?{restarts}:{})};
+  }
+  return {accept,result};
+}
+
+function localCredits(lines) {
+  const report=localReport();
+  for(const line of lines) if(line.trim()) report.accept(JSON.parse(line));
+  return report.result().credits;
+}
+
+function agentReport() {
+  const days={};
+  const times=new Map();
+  let previous=null,partial=false;
+  function accept({id,type,timestamp,data,agentId}) {
+    if(type==='user.message' && id && !agentId) times.set(id,timestamp);
+    if(agentId || !['session.usage_checkpoint','session.shutdown'].includes(type)) return;
+    const {credits}=usageSnapshot(data,timestamp);
+    if(credits===null) return;
+    // Checkpoints and shutdown can repeat the same lifetime total across midnight.
+    if(previous!==null && credits<previous) { partial=true; return; }
+    if(credits!==previous && !addDay(days,timestamp,credits-(previous ?? 0))) partial=true;
+    previous=credits;
+  }
+  function result(chat) {
+    const dated={...days};
+    const extra=(chat?.credits ?? 0)-(previous ?? 0);
+    if(extra>0 && addDay(dated,times.get(chat.creditEvent),extra))
+      return {days:dated,credits:chat.credits,partial};
+    return {days:dated,credits:previous,partial:partial || extra>0};
+  }
+  return {accept,result};
+}
+
+async function readPrices(file,local,size,start,report) {
+  if(!size) return 0;
+  const input=createReadStream(file,{start,end:size-1,highWaterMark:256*1024});
+  let offset=start,parts=[];
+  function accept(line) {
+    if(!line.trim()) return;
+    if(local) {
+      if(/^\{"kind":[12],"k":\["requests",\d+,"(?!timestamp"|copilotCredits")/.test(line) &&
+        !(/"response"\]/.test(line.slice(0,100)) && /restart|start|nytt/i.test(line))) return;
+    } else if(!line.includes('session.usage_checkpoint') && !line.includes('session.shutdown') && !line.includes('"user.message"')) return;
+    report.accept(JSON.parse(line));
+  }
+  try {
+    // Split on LF only: readline also splits on U+2028, which is valid inside JSON strings.
+    for await(const chunk of input) {
+      let from=0,at;
+      while((at=chunk.indexOf(10,from))>=0) {
+        parts.push(chunk.subarray(from,at));
+        const line=Buffer.concat(parts);
+        parts=[];
+        from=at+1;
+        offset+=line.length+1;
+        accept(line.toString('utf8'));
+      }
+      parts.push(chunk.subarray(from));
+    }
+  } finally { input.destroy(); }
+  // An unterminated last line is still being written and is read next time.
+  return offset;
+}
+
+function priceIndex() {
+  const cache=new Map();
+  let queue=Promise.resolve();
+  return (row,file,stat,errors,chat)=>{
+    const local=!!row.localId;
+    const {size,mtimeMs}=stat;
+    const stamp=`${size}:${mtimeMs}`;
+    let item=cache.get(file);
+    if(!item?.loading && item?.stamp!==stamp) {
+      const append=!local && item?.offset && size>item.offset && item.ino===stat.ino;
+      item={stamp,ino:stat.ino,loading:true,summary:item?.summary,
+        report:append?item.report:local?localReport():agentReport(),offset:append?item.offset:0};
+      cache.set(file,item);
+      // Index one log at a time so large historical chats do not block the dashboard.
+      queue=queue.then(async()=>{
+        try {
+          item.offset=await readPrices(file,local,size,item.offset,item.report);
+          item.summary=item.report.result();
+          if(local) delete item.report;
+        } catch(error) {
+          item.offset=0;
+          item.error=error.code || error.name;
+        } finally { item.loading=false; }
+      });
+    }
+    if(item.error) errors.push(`${row.id.slice(-6)}: Kan ikke lese prishistorikk (${item.error})`);
+    const summary=local || item.loading || item.error ? item.summary : item.report.result(chat);
+    if(local && !item.loading && !item.error) row.restarts=summary?.restarts;
+    if(Number.isFinite(summary?.credits) && summary.credits>(row.usage?.credits ?? -1))
+      row.usage={...row.usage,credits:summary.credits};
+    row.prices={days:summary?.days || {},loading:item.loading,
+      partial:!!(item.error || summary?.partial || (row.usage?.credits ?? 0)>(summary?.credits ?? 0)+1e-8)};
+  };
 }
 
 function createScanner(root = path.join(os.homedir(), '.copilot', 'session-state'),
                        code = path.join(process.env.APPDATA, 'Code')) {
   const cache = new Map();
   const localCache = new Map();
-  const costs=new Map();
+  const indexPrices=priceIndex();
   const monitor = createMonitor();
   return async () => {
     const rows = [];
@@ -164,7 +325,8 @@ function createScanner(root = path.join(os.homedir(), '.copilot', 'session-state
         const folder = path.join(root, id);
         const file = path.join(folder, 'events.jsonl');
         const meta = path.join(folder, 'workspace.yaml');
-        const { size, mtimeMs } = await fs.stat(file);
+        const stat=await fs.stat(file);
+        const { size, mtimeMs } = stat;
         const stamp = `${mtimeMs}:${size}:${(await fs.stat(meta)).mtimeMs}`;
         let row = cache.get(id);
         if (row?.stamp !== stamp || Date.now() >= row.refresh) {
@@ -178,37 +340,35 @@ function createScanner(root = path.join(os.homedir(), '.copilot', 'session-state
           // Recheck delayed approvals and stale work even when the log stops changing.
           const refresh = status === 'busy' ? (Date.now() - mtimeMs < 5000 ? Date.now() + 1500 : mtimeMs + 1800001) : Infinity;
           row = { stamp, size, refresh, item: { id, title, directory, repository, status, time: mtimeMs, usage: details.usage,
-            servers: [...details.servers], model: details.model, allow: details.allow } };
+            servers: [...details.servers], model: details.model, allow: details.allow, restarts:details.restarts,
+            planApproval:details.planApproval } };
           cache.set(id, row);
         }
         const chat = chats.get(id);
         chats.delete(id);
-        if (!chat?.archived) rows.push(combine(row.item, chat));
+        if (!chat?.archived) {
+          const combined=combine(row.item,chat);
+          indexPrices(combined,file,stat,errors,chat);
+          rows.push(combined);
+        }
       } catch (error) {
         if (error.code !== 'ENOENT') errors.push(`${id.slice(0, 6)}: ${error.code || 'Ukjent loggformat'}`);
       }
     }
     for (const chat of chats.values()) {
-      if (!chat.archived) rows.push(combine({ status:'unknown', servers:[] }, chat));
+      // VS Code also lists chats that were opened but never used. They have no title and no log.
+      if (!chat.archived && chat.title) rows.push(combine({ status:'unknown', servers:[] }, chat));
     }
     for (const chat of local.values()) {
-      if(chat.file.endsWith('.jsonl') && !monthElapsed(chat.time)) {
+      const row=combine({ status:chat.status, servers:[] }, chat);
+      if(chat.file.endsWith('.jsonl')) {
         try {
-          const {size,mtimeMs}=await fs.stat(chat.file);
-          const previous=costs.get(chat.id);
-          if(size<=32*1024*1024) {
-            if(previous?.stamp!==`${size}:${mtimeMs}`) {
-              const text=await fs.readFile(chat.file,'utf8');
-              const credits=localCredits(text.split('\n'));
-              costs.set(chat.id,{stamp:`${size}:${mtimeMs}`,credits});
-            }
-            chat.credits=costs.get(chat.id).credits;
-          }
+          indexPrices(row,chat.file,await fs.stat(chat.file),errors);
         } catch(error) {
           errors.push(`${chat.localId.slice(0,6)}: Kan ikke lese lokal kredittbruk (${error.code || error.name})`);
         }
       }
-      rows.push(combine({ status:chat.status, servers:[] }, chat));
+      rows.push(row);
     }
     const repos = new Map(rows.filter(r => r.repository).map(r => [r.folderKey, r.repository]));
     for (const row of rows) {
@@ -244,9 +404,9 @@ function combine(log, chat) {
     ? {...log.usage,credits:chat.credits,timestamp:undefined} : log.usage;
   return { id, title: chat?.title || log.title || `Økt ${id.slice(0,6)}`,
     folderKey: folder.toLowerCase(), folder, project: path.basename(folder) || 'Uten mappe',
-    repository: log.repository, status, time,
+    repository: log.repository, status, time, planApproval:log.planApproval,
     model: chat?.model || (log.model && `${log.model} (sist brukt)`) || 'Ukjent',
-    allow, usage, servers: log.servers, linked: !!chat && !chat.localId, localId:chat?.localId };
+    allow, usage, servers: log.servers, restarts:log.restarts, linked: !!chat && !chat.localId, localId:chat?.localId };
 }
 
-module.exports = { createScanner, statusOf, combine, monthElapsed, localCredits };
+module.exports = { createScanner, statusOf, combine, monthElapsed, localCredits, agentReport, localReport, readPrices };

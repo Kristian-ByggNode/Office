@@ -36,6 +36,27 @@ function observeOutput(data, servers) {
   }
 }
 
+function parseTcpListeners(stdout) {
+  const listeners=[];
+  for(const line of stdout.split(/\r?\n/)) {
+    const match=/^\s*TCP\s+(\S+):(\d+)\s+(?:0\.0\.0\.0|\[::\]):0\s+\S+\s+(\d+)\s*$/.exec(line);
+    if(match) listeners.push({address:match[1],port:Number(match[2]),serverPid:Number(match[3])});
+  }
+  if(!listeners.length) throw new Error('Ingen lesbare TCP-lyttere fra Windows');
+  return listeners;
+}
+
+async function tcpListeners() {
+  const netstat=path.join(process.env.SystemRoot || 'C:\\Windows','System32','netstat.exe');
+  for(let attempt=1;;attempt++) {
+    const {stdout}=await promisify(execFile)(netstat,['-ano'],{windowsHide:true,timeout:10000,maxBuffer:8*1024*1024});
+    // Windows occasionally returns an empty table while the servers keep running.
+    try { return parseTcpListeners(stdout); }
+    catch(error) { if(attempt===3) throw error; }
+    await new Promise(resolve=>setTimeout(resolve,300));
+  }
+}
+
 function createMonitor() {
   let next = 0;
   let listening;
@@ -44,17 +65,13 @@ function createMonitor() {
     if (Date.now() >= next) {
       next = Date.now() + 15000;
       try {
-        const shell = path.join(process.env.SystemRoot, 'System32', 'WindowsPowerShell', 'v1.0', 'powershell.exe');
-        const script = `$ErrorActionPreference='Stop'
-          [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners() |
-          Where-Object { [Net.IPAddress]::IsLoopback($_.Address) -or $_.Address.ToString() -in '0.0.0.0','::' } |
-          ForEach-Object { $_.Port }`;
-        const { stdout } = await promisify(execFile)(shell, ['-NoProfile','-NonInteractive','-Command',script],
-          { windowsHide: true, timeout: 4000 });
-        listening = new Set(stdout.trim().split(/\s+/));
+        listening = new Set((await tcpListeners())
+          .filter(({address})=>address.startsWith('127.') || ['0.0.0.0','[::]','[::1]'].includes(address))
+          .map(({port})=>String(port)));
       } catch (error) {
         listening = undefined;
-        errors.push(`Lokal portstatus utilgjengelig (${error.code || error.name})`);
+        next = Date.now()+3000;
+        errors.push(`Lokal portstatus utilgjengelig (${error.killed?'tidsavbrudd':error.code || error.message})`);
       }
     }
     for (const row of rows) {
@@ -67,4 +84,4 @@ function createMonitor() {
   };
 }
 
-module.exports = { observe, observeOutput, createMonitor };
+module.exports = { observe, observeOutput, createMonitor, tcpListeners, parseTcpListeners };

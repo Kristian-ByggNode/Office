@@ -1,20 +1,30 @@
 const vscode = require('vscode');
 const { randomBytes } = require('node:crypto');
 const { readFileSync } = require('node:fs');
-const { join, basename } = require('node:path');
+const { join, basename, relative, dirname } = require('node:path');
 const { createScanner } = require('./sessions');
 const { catalog, localChats } = require('./catalog');
-const { selectChat, openProject, dismiss, startWindowFocus } = require('./project');
+const { selectChat, openProject, dismiss, startWindowFocus, renameChat, syncWindowTitle } = require('./project');
 const { startGit } = require('./git');
 const { startTerminals, terminalPorts, portRange, guardReport, checkPort } = require('./terminals');
+const { pendingRestarts } = require('./restartRequests');
+const { serverPrompts } = require('./serverPrompts');
+const { newerVersion } = require('./version');
 
 function activate(context) {
   let office;
   const readTerminals=startTerminals(vscode,context);
-  const focusReady=startWindowFocus(vscode,context).catch(error=>{
+  const code = join(context.globalStorageUri.fsPath, '..', '..', '..');
+  async function renameLocal(id,directory) {
+    const chat=selectChat(await localChats(code,[]),{id});
+    if(!context.storageUri || basename(dirname(context.storageUri.fsPath))!==id.split(':')[1] ||
+      relative(chat.directory,directory)!=='') throw new Error('Dette er ikke originalvinduet for chatten.');
+    await vscode.commands.executeCommand('workbench.action.switchToMainWindow');
+    await renameChat(vscode,chat);
+  }
+  const focusReady=startWindowFocus(vscode,context,renameLocal).catch(error=>{
     vscode.window.showWarningMessage(`Office: ekstra vindusfokus er utilgjengelig: ${error.message}`);
   });
-  const code = join(context.globalStorageUri.fsPath, '..', '..', '..');
   async function launch(target) {
     try {
       const errors = [];
@@ -72,12 +82,46 @@ function activate(context) {
     let notify = true;
     let readingTerminals=false;
     let lastAlerts='';
+    let controls=[];
+    const prompts=serverPrompts(message=>{if(office===panel) void panel.webview.postMessage(message);});
+    const decisions=()=>context.globalState.get('officeRestartDecisions',{});
+    const requests=()=>pendingRestarts(latest,controls,decisions()).filter(r=>!readTerminals.isRestarting(r.id));
+    let announced=new Set();
+    async function resolveRequest(id,until) {
+      const active=Object.fromEntries(Object.entries(decisions()).filter(([,expiry])=>expiry>Date.now()));
+      await context.globalState.update('officeRestartDecisions',{...active,[id]:until});
+    }
     const reservations=()=>context.globalState.get('serverReservations',[]);
     async function serverAction(message) {
       const ranges=reservations();
+      const request=message.requestId && requests().find(r=>r.id===message.requestId);
+      if(message.requestId && (!request || office!==panel))
+        throw new Error('Forespørselen er behandlet eller utløpt.');
+      if(request && ['later','reject'].includes(message.action)) {
+        const later=message.action==='later';
+        await resolveRequest(request.id,later?Date.now()+600000:request.time+86400000);
+        return later?'Utsatt i 10 minutter. Ingen server endret.':'Avvist i Office. Ingen server endret.';
+      }
+      if(['kill','restart','edit','start'].includes(message.action)) {
+        const server=controls.find(s=>s.stopped ? s.id===message.id :
+          s.host===message.host && s.pid===message.pid && s.serverPid===message.serverPid &&
+          s.port===message.port && s.started===message.started);
+        if(!server || !vscode.workspace.isTrusted || server.trusted===false ||
+          (server.stopped ? !['start','edit'].includes(message.action) :
+            message.action==='start' || !server.host || !server.started || server.pid===server.serverPid))
+          throw new Error('Servervalget er ikke lenger gyldig. Oppdater oversikten.');
+        if(request && (message.action!=='restart' || !request.targets.includes(server)))
+          throw new Error('Serveren samsvarer ikke med agentens prosjekt og port.');
+        if(message.action==='start' && server.occupied)
+          throw new Error(`Port ${server.port} er opptatt. Ingen server endret.`);
+        const label={kill:'Stopp',restart:'Restart',edit:'Redigering',start:'Oppstart'}[message.action];
+        return prompts.run(`${label} av port ${server.port}`,()=>
+          readTerminals.control(server,message.action,request?.id,prompts.window));
+      }
       if(message.action==='rules') {
         const rules=[
           'Start, restart eller stopp aldri en server uten at brukeren har bedt om det.',
+          'Trenger du omstart? Skriv «Servervakten: restart 3000» på egen linje i sluttsvaret. Bytt 3000 med riktig port. Vent på brukerens beslutning.',
           'Før oppstart: sjekk den lokale TCP-porten og reservasjonene nedenfor for nøyaktig prosjektmappe.',
           'Ved opptatt port, annen eier eller ukjent status: avbryt oppstarten, foreslå en ledig port og vent på godkjenning.',
           'Ikke avslutt en annen prosess for å frigjøre en port.',
@@ -122,8 +166,10 @@ function activate(context) {
       }
       throw new Error('Ukjent handling for servervakten.');
     }
+    let outdated,nextVersionCheck=0;
     let confirming = false;
     panel.onDidDispose(() => {
+      prompts.cancel();
       office = undefined;
       clearTimeout(timer);
     });
@@ -136,8 +182,19 @@ function activate(context) {
 
     async function update() {
       try {
+        if(!outdated && Date.now()>=nextVersionCheck) {
+          nextVersionCheck=Date.now()+30000;
+          outdated=await newerVersion();
+          if(outdated && office===panel) await panel.webview.postMessage({type:'outdated',...outdated});
+        }
         const { rows, errors } = await scan();
         if (office !== panel) return;
+        const titles=new Map(latest.map(row=>[row.id,row.title]));
+        for(const row of rows) {
+          if(row.linked && row.folder && titles.has(row.id) && titles.get(row.id)!==row.title)
+            await syncWindowTitle(context.globalStorageUri.fsPath,{...row,directory:row.folder})
+              .catch(error=>errors.push(`Kunne ikke oppdatere vindusnavnet: ${error.message}`));
+        }
         latest = rows;
         const count=seatOrder.size;
         for(const row of rows) {
@@ -152,29 +209,49 @@ function activate(context) {
           readingTerminals=true;
           const warnings=[];
           const guard={};
-          readTerminals(warnings,guard).then(terminals=>{
+          readTerminals(warnings,guard).then(async terminals=>{
             if(office!==panel) return;
             guard.ranges=reservations();
             Object.assign(guard,guardReport(terminals,guard.unmatched,guard.ranges));
+            guard.startStatus=readTerminals.startStatus(guard,terminals);
+            try { await readTerminals.record(guard); }
+            catch(error) { warnings.push(`Kunne ikke lagre serverarkivet: ${error.message}`); }
+            guard.stopped=readTerminals.stopped(guard);
+            try { await readTerminals.markCommands([...guard.servers,...guard.stopped]); }
+            catch(error) { warnings.push(`Kunne ikke lese startkommandoer: ${error.message}`); }
+            controls=guard.usable?[...guard.servers,...guard.stopped]:[];
+            for(const status of guard.startStatus) {
+              if(!status.requestId || status.state==='waiting') continue;
+              if(status.state==='running') await resolveRequest(status.requestId,Date.now()+86400000);
+            }
+            guard.requests=requests();
+            for(const r of guard.requests) {
+              if(notify && !announced.has(r.id))
+                vscode.window.showInformationMessage(`Servervakten · ${r.project} · ${r.title} ber om omstart${r.port?` på port ${r.port}`:''}.`,'Vis i Office')
+                  .then(choice=>{if(choice && office===panel) panel.reveal();});
+            }
+            announced=new Set(guard.requests.map(r=>r.id));
             const alerts=guard.alerts.join('\n');
             if(notify && guard.checked && alerts && alerts!==lastAlerts)
               vscode.window.showWarningMessage(`Servervakten · Mulig portkonflikt: ${guard.alerts[0]}`);
             if(guard.checked) lastAlerts=alerts;
             return panel.webview.postMessage({type:'terminals',terminals,warnings,guard});
           }).catch(error=>{
+            controls=[];
             if(office===panel) return panel.webview.postMessage({type:'terminals',terminals:[],warnings:[error.message]});
           }).finally(()=>{readingTerminals=false;});
         }
         for (const row of rows) {
           const old = previous?.get(row.id);
-          if (notify && previous && old !== row.status &&
+          const state=row.planApproval?'plan':row.status;
+          if (notify && (previous || row.planApproval) && old !== state &&
               (row.status === 'help' || row.status === 'error' || (old && row.status === 'done'))) {
-            const message = { help: 'Trenger svar', done: 'Svar klart', error: 'Feil' }[row.status];
+            const message = { plan:'Godkjenner du plan?', help: 'Trenger svar', done: 'Svar klart', error: 'Feil' }[state];
             vscode.window.showInformationMessage(`${row.project} · ${message}: ${row.title}`, 'Åpne')
               .then(choice => { if (choice) return open(row.id); });
           }
         }
-        previous = new Map(rows.map(row => [row.id, row.status]));
+        previous = new Map(rows.map(row => [row.id, row.planApproval?'plan':row.status]));
         await panel.webview.postMessage({ rows, errors, ...archiveSnapshot() });
       } catch (error) {
         if (office === panel) await panel.webview.postMessage({
@@ -195,7 +272,31 @@ function activate(context) {
         return serverAction(message).then(result=>panel.webview.postMessage({type:'guardResult',result}))
           .catch(error=>panel.webview.postMessage({type:'guardResult',result:`Servervakten: ${error.message}`}));
       }
+      if (message.type === 'reload') {
+        if(!outdated || office!==panel) return;
+        await context.workspaceState.update('reopenOffice',Date.now());
+        return vscode.commands.executeCommand('workbench.action.reloadWindow');
+      }
+      if (message.type === 'serverPrompt') return prompts.answer(message);
       if (message.type === 'open') return open(message.id);
+      if (message.type === 'rename') {
+        const row=latest.find(item=>item.id===message.id);
+        if(office!==panel || !row || (!row.linked && !row.localId) || confirming)
+          return vscode.window.showWarningMessage('Velg én tilkoblet chat i oversikten.');
+        confirming=true;
+        try {
+          const chats=row.localId ? await localChats(code,[]) : catalog(code,[]);
+          const chat=selectChat(chats,{id:row.id});
+          if(!chat.localId) return await renameChat(vscode,chat);
+          const focus=await focusReady;
+          if(!focus) throw new Error('Kan ikke kontakte prosjektvinduet.');
+          await openProject(vscode,chat,context.globalStorageUri.fsPath);
+          await focus(chat.directory,undefined,chat.id);
+        } catch(error) {
+          vscode.window.showErrorMessage(`Kan ikke endre chatnavn: ${error.message}`);
+        } finally { confirming=false; }
+        return;
+      }
       if (message.type === 'archive' || message.type === 'archiveProject') {
         const project=message.type==='archiveProject';
         const row=latest.find(item=>project ? item.group===message.group : item.id===message.id);
@@ -231,6 +332,11 @@ function activate(context) {
       vscode.window.showWarningMessage(`Kontoret vises i en fane. Kunne ikke flytte vinduet: ${error.message}`);
     }
   }));
+  const reopen=context.workspaceState.get('reopenOffice');
+  if(reopen) {
+    void context.workspaceState.update('reopenOffice',undefined);
+    if(Date.now()-reopen<120000) void vscode.commands.executeCommand('byggnode.office');
+  }
 }
 
 module.exports = { activate };

@@ -56,12 +56,16 @@ function catalog(code, errors) {
     }
     try {
       const [turn]=query(path.join(code,'agentSessionData',id,'session.db'),`
-        SELECT usage FROM turn_usage ORDER BY rowid DESC LIMIT 1`);
+        SELECT u.usage,t.event_id FROM turn_usage u LEFT JOIN turns t ON t.id=u.turn_id
+        ORDER BY u.rowid DESC LIMIT 1`);
       if(turn) {
         const meta=JSON.parse(turn.usage)?._meta;
         const usage=meta?.copilotUsage;
         if(usage?.sessionAiCreditsStatus==='complete' && Number.isSafeInteger(usage.sessionTotalNanoAiu) &&
-            usage.sessionTotalNanoAiu>=0) item.credits=usage.sessionTotalNanoAiu/1e9;
+            usage.sessionTotalNanoAiu>=0) {
+          item.credits=usage.sessionTotalNanoAiu/1e9;
+          item.creditEvent=turn.event_id;
+        }
         if(item.model==='auto' && typeof meta?.autoModeResolved?.chosenModel==='string')
           item.model=`Copilot Fusion · ${meta.autoModeResolved.chosenModel}`;
       }
